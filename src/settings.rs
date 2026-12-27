@@ -1,5 +1,5 @@
 // Preferencias de interfaz. Nunca persiste una solicitud de escritura activa.
-use crate::rewards::Multipliers;
+use crate::{rewards::Multipliers,hotkey_config::HotkeyConfig};
 use std::{fs,io::{self,Write},path::{Path,PathBuf},sync::atomic::{AtomicU64,Ordering}};
 
 pub const PRESETS:[u32;6]=[2,5,10,25,50,100];
@@ -17,9 +17,10 @@ pub struct Preferences {
     pub auto_reconnect:bool,
     pub compact:bool,
     pub always_on_top:bool,
+    pub hotkeys:HotkeyConfig,
 }
 impl Default for Preferences {
-    fn default()->Self {Self{selection:[Selection::new(2,false);3],auto_reconnect:true,compact:false,always_on_top:false}}
+    fn default()->Self {Self{selection:[Selection::new(2,false);3],auto_reconnect:true,compact:false,always_on_top:false,hotkeys:HotkeyConfig::default()}}
 }
 impl Preferences {
     pub fn multipliers(self)->Multipliers {
@@ -32,6 +33,7 @@ impl Preferences {
     }
     pub fn parse(text:&str)->Self {
         let mut result=Self::default();
+        let mut invalid_hotkeys=false;
         for (i,line) in text.lines().enumerate(){
             let trimmed=line.trim();
             if i<3 {
@@ -42,23 +44,31 @@ impl Preferences {
                     }
                 }
             }else if let Some((key,value))=trimmed.split_once('='){
-                if let Some(v)=parse_bool(value.trim()){
+                if key.trim()=="hotkeys_bindings"{
+                    match HotkeyConfig::parse_bindings(value.trim()){
+                        Some(bindings)=>result.hotkeys.bindings=bindings,
+                        None=>invalid_hotkeys=true,
+                    }
+                }else if let Some(v)=parse_bool(value.trim()){
                     match key.trim(){
                         "auto_reconnect"=>result.auto_reconnect=v,
                         "compact"=>result.compact=v,
                         "always_on_top"=>result.always_on_top=v,
+                        "hotkeys_enabled"=>result.hotkeys.enabled=v,
                         _=>{}
                     }
                 }
             }
         }
+        if invalid_hotkeys||result.hotkeys.validate().is_err(){result.hotkeys=HotkeyConfig::default();}
         result
     }
     // Conserva el formato de las primeras tres líneas de v0.3.1.
     pub fn encode(self)->String {
         let lines:Vec<_>=self.selection.iter().map(|s|format!("{} {}\n",s.value,if s.enabled{1}else{0})).collect();
-        format!("{}auto_reconnect={}\ncompact={}\nalways_on_top={}\n",lines.concat(),
-            if self.auto_reconnect{1}else{0},if self.compact{1}else{0},if self.always_on_top{1}else{0})
+        format!("{}auto_reconnect={}\ncompact={}\nalways_on_top={}\nhotkeys_enabled={}\nhotkeys_bindings={}\n",lines.concat(),
+            if self.auto_reconnect{1}else{0},if self.compact{1}else{0},if self.always_on_top{1}else{0},
+            if self.hotkeys.enabled{1}else{0},self.hotkeys.encode_bindings())
     }
 }
 fn parse_bool(s:&str)->Option<bool>{match s{"1"|"true"=>Some(true),"0"|"false"=>Some(false),_=>None}}
@@ -103,7 +113,9 @@ mod tests {
         assert!(old.auto_reconnect);
         assert!(!old.compact);
         assert!(!old.always_on_top);
+        assert!(!old.hotkeys.enabled);
         let mut changed=old;changed.auto_reconnect=false;changed.compact=true;changed.always_on_top=true;
+        changed.hotkeys.enabled=true;changed.hotkeys.bindings[0].modifiers=2;
         assert_eq!(Preferences::parse(&changed.encode()),changed);
     }
     #[test] fn malformed_settings_are_safe(){
@@ -112,6 +124,11 @@ mod tests {
         assert_eq!(p.selection[1],Selection::new(2,false));
         assert_eq!(p.selection[2],Selection::new(2,false));
         assert!(p.auto_reconnect);
+    }
+    #[test] fn invalid_hotkeys_disable_global_registration(){
+        let p=Preferences::parse("5 1\n5 1\n5 1\nhotkeys_enabled=1\nhotkeys_bindings=6:0,6:0,8:0,9:0,10:0,11:0\n");
+        assert!(!p.hotkeys.enabled);
+        assert_eq!(p.hotkeys,HotkeyConfig::default());
     }
     #[test] fn profiles_and_individual_channels(){
         let mut p=Preferences::default();

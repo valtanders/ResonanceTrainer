@@ -1,5 +1,27 @@
 # Historial de versiones
 
+## 0.6.1 — restauración de ventana con F11
+
+- Separa la solicitud de restauración de la activación en primer plano. Verifica el estado efectivo mediante las API de Windows.
+- Reintentos acotados y asíncronos, con respaldo de restauración sin activación y preservación del nivel de ventana.
+- Comprueba el orden de ventanas si Windows no concede el foco, e informa si la ventana quedó desminimizada pero no se confirmó el primer plano.
+- F6–F10, configuración de teclas, consentimiento por sesión y motor de recompensas sin modificaciones.
+- Pruebas unitarias de decisión y plan de prueba en escritorio con Siempre visible activado y desactivado.
+
+Pendiente de compilación y prueba real en Windows.
+
+## 0.6.0 — atajos globales configurables
+
+- F6/F7/F8 marcan o desmarcan EXP, Gil y PD respectivamente, sin aplicar cambios en memoria.
+- F9 aplica la selección, F10 desactiva todas las solicitudes, F11 minimiza o restaura la ventana.
+- Configuración de teclas F1–F11 con modificadores, validación de duplicados y estados de registro nativo.
+- Atajos deshabilitados de forma predeterminada; activación explícita y persistencia de configuración.
+- Procesamiento de atajos en un hilo separado, incluido mientras la ventana está minimizada.
+- Autorización por sesión vigente, comprobación de antigüedad de solicitudes de teclado, y registro de acciones.
+- Pruebas unitarias adicionales de configuración, selección y consentimiento por sesión.
+
+Sin cambios en el motor de recompensas, firmas u offsets. Pendiente de validación en Windows.
+
 ## 0.5.1 — corrección de regresiones e instrumentación
 
 - Slider de ancho fijo en ambas vistas, con entrada numérica separada, sin salto por cambios de ancho y con barra de mayor contraste.
@@ -10,7 +32,7 @@
 - Recuperación de caché de la clase únicamente en una sesión sin escrituras, solicitudes ni restauración incierta. Las sesiones potencialmente modificadas conservan el bloqueo original.
 - Literales f32 explícitos; nuevas pruebas de sesión y de la condición de recuperación de solo lectura.
 
-No se alteran las firmas, offsets ni fórmulas de multiplicación. Compilación y pruebas en Windows pendientes.
+No se alteran las firmas, offsets ni fórmulas de multiplicación. Compilación y pruebas en Windows confirmadas por el usuario.
 
 ## 0.5.0 — nueva interfaz
 

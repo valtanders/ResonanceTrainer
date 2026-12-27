@@ -1,11 +1,11 @@
-# Plan de regresión — v0.5.1
+# Plan de regresión — v0.6.1
 
 Usá una copia del guardado y la misma build 27109489. No uses otros mods de recompensas y no cambies dificultad. No probar todos los valores de una vez: primero valida ×2 y luego, en una partida de prueba, ×5 y ×10.
 
 ## A. Compilación
 
 - [ ] Ejecutar `Compilar.bat`; comprobar que las pruebas unitarias y la compilación terminan sin errores.
-- [ ] Confirmar que la ventana muestra v0.5.1.
+- [ ] Confirmar que la ventana muestra v0.6.1.
 
 El BAT ejecuta `cargo test` en Windows x64. En esta entrega no se ha podido ejecutar Rust/Cargo. Si falla, copiar el mensaje de error completo, sin usar un ejecutable viejo.
 
@@ -72,6 +72,28 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 - [ ] Desconectar manualmente: durante la espera no se debe permitir aplicar; después del acuse no debe mostrar estados armados ni reconectar hasta Detectar.
 - [ ] Confirmar que los ocho warnings de Stroke::new desaparecieron.
 
-## F. Criterio de aceptación
+## F. Atajos globales
 
-Dar por validada la v0.5.1 sólo cuando compile correctamente, las pruebas unitarias pasen, se repitan las recompensas de la versión previa, la reconexión no reactive escrituras sin confirmación y ambas vistas mantengan el control de la sesión. Conservar v0.4.0 como versión de retorno hasta entonces. Si el estado armado no coincide con el resultado, enviar una captura y las líneas del registro de la misma sesión, sin afirmar que las escrituras acreditaron las recompensas.
+- [ ] Al migrar desde v0.5.1, las preferencias anteriores se conservan y los atajos están inicialmente deshabilitados.
+- [ ] Habilitar Atajos globales y comprobar disponibilidad de F6–F11. Una combinación no disponible debe mostrar un aviso, sin bloquear las demás.
+- [ ] Configurar ×2, ×5 y ×10 individualmente. Con el trainer sin foco y sin solicitudes previas, pulsar F6/F7/F8: sólo cambia la casilla correspondiente y conserva el número seleccionado; no hay escrituras nuevas.
+- [ ] Presionar las mismas teclas otra vez: desmarcan sus canales sin modificar el estado armado del motor.
+- [ ] Mantener presionada una tecla: una sola acción hasta soltarla y volver a pulsar.
+- [ ] Con un perfil parcialmente seleccionado, pulsar F9 sin consentimiento: no se aplica ninguna modificación. Confirmar copia y F9: los canales habilitados se solicitan con sus factores, los demás a ×1.
+- [ ] Cambiar una casilla mediante F6–F8 mientras hay multiplicadores armados: no se restauran hasta F9 o F10. Comprobar el estado de motor y selección.
+- [ ] F10 cancela todos los canales armados y pendientes, pero conserva preferencias y números. Repetir la batalla en ×1.
+- [ ] En el escritorio, SIN juego abierto y con Siempre visible desmarcado, pulsar F11. Esperar a que se minimice; abrir otra ventana (p. ej. Bloc de notas); pulsar F11 de nuevo. Debe restaurarse y quedar visible por encima, sin depender de que el icono parpadee.
+- [ ] Repetir el ciclo al menos cinco veces, con foco del escritorio y de otra aplicación. Verificar en el log «minimización confirmada» y «restaurada y en primer plano» o «restaurada sobre la ventana activa, sin cambiar el foco».
+- [ ] Repetir con Siempre visible marcado y desmarcado; verificar que la preferencia no cambie después del ciclo. Repetir en modo compacto.
+- [ ] Probar una ventana maximizada y verificar que se restaure correctamente o que se preserve su posición normal durante la recuperación.
+- [ ] Pulsar F11 durante la transición; no debe invertir accidentalmente una restauración en curso. Si Windows deniega el foco, comprobar el aviso y volver a pulsar F11.
+- [ ] Con el trainer minimizado o en transición, F6–F10 siguen operando. Revisar estados al restaurar. Probar también desde el juego en modo ventana/sin bordes.
+- [ ] Configurar Ctrl + F6 para EXP. Guardar: la combinación anterior deja de ejecutarse; la nueva funciona. Intentar asignarla a Gil también: el guardado debe rechazarse.
+- [ ] Cerrar y abrir el trainer: las combinaciones y habilitación se recuerdan, pero nunca las escrituras activas ni el consentimiento.
+- [ ] Reconectar el juego: F9 no aplica hasta confirmar la copia para el PID/sesión nuevos. F10 debe seguir siendo seguro.
+- [ ] Deshabilitar atajos y comprobar que dejan de actuar. Cerrar el trainer y comprobar que las teclas vuelven a quedar disponibles para otros programas.
+- [ ] Revisar el log: se distinguen solicitudes mediante atajo y mediante interfaz, y aparecen avisos de rechazos y configuración.
+
+## G. Criterio de aceptación
+
+Dar por validada la v0.6.1 sólo cuando compile correctamente, las pruebas unitarias pasen, se repitan las recompensas de la versión previa, la reconexión no reactive escrituras sin confirmación y ambas vistas mantengan el control de la sesión. Conservar v0.5.1 como versión de retorno hasta entonces. Si el estado armado no coincide con el resultado, enviar una captura y las líneas del registro de la misma sesión, sin afirmar que las escrituras acreditaron las recompensas.

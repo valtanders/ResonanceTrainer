@@ -1,9 +1,10 @@
 // Worker de Windows: sólo este hilo posee el motor y sus punteros.
-use crate::{diagnostics,engine::{Engine,Report},reconnect::{Watch,Decision,MAX_ATTEMPTS},rewards::Multipliers,windows::Process};
+use crate::{diagnostics,engine::{Engine,Report},reconnect::{Watch,Decision,MAX_ATTEMPTS},rewards::Multipliers,windows::Process,hotkey_state::{self,Shared}};
 use std::{sync::mpsc::{Sender,Receiver,RecvTimeoutError},time::{Duration,Instant}};
 
 pub enum Command{
-    Connect, Apply{session:u64,multipliers:Multipliers}, Stop, Disconnect,
+    Connect, Apply{session:u64,multipliers:Multipliers,hotkey_at:Option<Instant>}, Stop, Disconnect,
+    HotkeyNotice(String),
     Reconnect(bool), Exit,
 }
 pub enum Event{
@@ -58,10 +59,14 @@ impl Logger{
         if report.restoration_uncertain||!normal{self.warning(tx,&report.message);}
     }
 }
-fn send_state(tx:&Sender<Event>,session:u64,report:Report){
+fn send_state(tx:&Sender<Event>,shared:&Shared,session:u64,report:Report){
+    let mut state=hotkey_state::lock(shared);
+    state.session.receive(session,report.connected,Instant::now());
     let _=tx.send(Event::State{session,report});
 }
-fn search_state(tx:&Sender<Event>,watch:&Watch,busy:bool){
+fn search_state(tx:&Sender<Event>,shared:&Shared,watch:&Watch,busy:bool){
+    let mut state=hotkey_state::lock(shared);
+    state.busy=busy;
     let _=tx.send(Event::Search{polling:watch.polling(),busy});
 }
 fn detached(message:String)->Report{
@@ -92,7 +97,7 @@ fn connect_attempt(tx:&Sender<Event>,logger:&mut Logger,pid:u32)->Result<Engine,
     }
     Ok(engine)
 }
-pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
+pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool,shared:Shared){
     let mut engine:Option<Engine>=None;
     let mut watch=Watch::new(auto_reconnect);
     let mut session=0u64;
@@ -102,24 +107,33 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
     let mut last_report=Instant::now();
     let mut logger=Logger::new();
     logger.record(&tx,&format!("INFO Resonance Trainer v{} iniciado; las escrituras comienzan desactivadas",env!("CARGO_PKG_VERSION")));
-    search_state(&tx,&watch,false);
+    search_state(&tx,&shared,&watch,false);
     loop {
         match rx.recv_timeout(Duration::from_millis(100)){
             Ok(Command::Exit)|Err(RecvTimeoutError::Disconnected)=>break,
             Ok(Command::Connect)=>{
                 if engine.is_none(){
                     watch.manual_start();force_probe=true;
-                    search_state(&tx,&watch,true);
+                    search_state(&tx,&shared,&watch,true);
                 }
             }
             Ok(Command::Reconnect(enabled))=>{
                 watch.enabled=enabled;
-                search_state(&tx,&watch,false);
+                search_state(&tx,&shared,&watch,false);
                 logger.record(&tx,&format!("INFO Reconexión automática: {enabled}"));
             }
-            Ok(Command::Apply{session:requested_session,multipliers:m})=>{
-                logger.record(&tx,&format!("INFO Aplicar recibido: sesión {requested_session}; sesión actual {session}; EXP {}x Gil {}x PD {}x",m.exp,m.gil,m.mrp));
-                if requested_session!=session || !engine.as_ref().is_some_and(|e|e.alive()){
+            Ok(Command::HotkeyNotice(message))=>{
+                logger.record(&tx,&format!("INFO Atajo: {message}"));
+                let _=tx.send(Event::Notice(message));
+            }
+            Ok(Command::Apply{session:requested_session,multipliers:m,hotkey_at})=>{
+                logger.record(&tx,&format!("INFO Aplicar recibido: sesión {requested_session}; sesión actual {session}; origen {}; EXP {}x Gil {}x PD {}x",if hotkey_at.is_some(){"atajo"}else{"interfaz"},m.exp,m.gil,m.mrp));
+                let hotkey_allowed=hotkey_at.map_or(true,|pressed|hotkey_state::lock(&shared)
+                    .authorize_queued_apply(requested_session,pressed,Instant::now()));
+                if !hotkey_allowed{
+                    logger.warning(&tx,"Solicitud de atajo vencida o sin autorización de la sesión actual.");
+                    let _=tx.send(Event::Notice("Atajo descartado: venció o cambió la autorización.".into()));
+                }else if requested_session!=session || !engine.as_ref().is_some_and(|e|e.alive()){
                     logger.warning(&tx,"Solicitud de aplicación descartada: sesión antigua o juego no disponible.");
                     let _=tx.send(Event::Notice("Solicitud descartada: cambió o se cerró la sesión del juego.".into()));
                 } else if let Some(e)=engine.as_mut(){
@@ -129,7 +143,7 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                             let r=e.report();
                             logger.check_report(&tx,&r);
                             logger.snapshot(&tx,session,&r);
-                            send_state(&tx,session,r);
+                            send_state(&tx,&shared,session,r);
                             let _=tx.send(Event::Notice("Solicitud aceptada; las fuentes pendientes se validan por separado.".into()));
                         }
                         Err(err)=>{
@@ -146,7 +160,7 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                     logger.check_report(&tx,&r);
                     logger.snapshot(&tx,session,&r);
                     logger.record(&tx,if r.restoration_uncertain{"WARN Desactivación solicitada; restauración no confirmada"}else{"INFO Desactivación solicitada"});
-                    send_state(&tx,session,r);
+                    send_state(&tx,&shared,session,r);
                     let _=tx.send(Event::Notice("Solicitudes pendientes canceladas.".into()));
                 }
             }
@@ -164,8 +178,12 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                 logger.record(&tx,&format!("INFO {message}"));
                 let report=reset_report(report,message.into());
                 logger.snapshot(&tx,session,&report);
-                let _=tx.send(Event::Disconnected{session,report});
-                search_state(&tx,&watch,false);
+                {
+                    let mut state=hotkey_state::lock(&shared);
+                    state.session.complete_disconnect(session,Instant::now());
+                    let _=tx.send(Event::Disconnected{session,report});
+                }
+                search_state(&tx,&shared,&watch,false);
             }
             Err(RecvTimeoutError::Timeout)=>{}
         }
@@ -190,17 +208,17 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                     }else{"Juego cerrado; multiplicadores desactivados.".into()};
                     let report=reset_report(report,message);
                     logger.snapshot(&tx,session,&report);
-                    send_state(&tx,session,report);
+                    send_state(&tx,&shared,session,report);
                     engine=None;
                     last_probe=Instant::now();
-                    search_state(&tx,&watch,false);
+                    search_state(&tx,&shared,&watch,false);
                 }
                 Ok(())=>{
                     if last_report.elapsed()>=REPORT_INTERVAL{
                         let report=e.report();
                         logger.check_report(&tx,&report);
                         logger.snapshot(&tx,session,&report);
-                        send_state(&tx,session,report);
+                        send_state(&tx,&shared,session,report);
                         last_report=Instant::now();
                     }
                 }
@@ -214,24 +232,24 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
             match Process::probe_pid(){
                 Err(err)=>{
                     logger.warning(&tx,&err);
-                    send_state(&tx,session,detached(err));
+                    send_state(&tx,&shared,session,detached(err));
                 }
                 Ok(pid)=>{
                     watch.observe(pid);
                     match watch.decision(){
                         Decision::Wait=>{
-                            send_state(&tx,session,detached(if watch.polling(){"Esperando que abras el juego…".into()}else{"Abrí el juego y elegí Detectar.".into()}));
+                            send_state(&tx,&shared,session,detached(if watch.polling(){"Esperando que abras el juego…".into()}else{"Abrí el juego y elegí Detectar.".into()}));
                         }
                         Decision::Quarantined=>{
-                            send_state(&tx,session,detached("Este proceso quedó bloqueado tras un error. Cerrá y reiniciá el juego.".into()));
+                            send_state(&tx,&shared,session,detached("Este proceso quedó bloqueado tras un error. Cerrá y reiniciá el juego.".into()));
                         }
                         Decision::Exhausted=>{
-                            send_state(&tx,session,detached(format!("Se agotaron {MAX_ATTEMPTS} intentos para este proceso. Revisá el registro o pulsá Detectar para reintentar.")));
+                            send_state(&tx,&shared,session,detached(format!("Se agotaron {MAX_ATTEMPTS} intentos para este proceso. Revisá el registro o pulsá Detectar para reintentar.")));
                         }
                         Decision::Attempt=>{
                             let pid=pid.expect("Decision::Attempt exige un PID");
                             watch.attempted();
-                            search_state(&tx,&watch,true);
+                            search_state(&tx,&shared,&watch,true);
                             let _=tx.send(Event::Notice("Validando SHA-256, módulo y firmas del juego…".into()));
                             match connect_attempt(&tx,&mut logger,pid){
                                 Ok(e)=>{
@@ -241,14 +259,14 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                                     logger.record(&tx,&format!("INFO Sesión {session}: PID {pid} validado; multiplicadores desactivados"));
                                     let report=e.report();
                                     logger.snapshot(&tx,session,&report);
-                                    send_state(&tx,session,report);
+                                    send_state(&tx,&shared,session,report);
                                     let _=tx.send(Event::Notice("Conectado. Confirmá el guardado de prueba para activar multiplicadores.".into()));
                                     engine=Some(e);
                                     last_scan=Instant::now();last_report=Instant::now();
                                 }
                                 Err(err)=>{
                                     logger.warning(&tx,&err);
-                                    send_state(&tx,session,detached(err));
+                                    send_state(&tx,&shared,session,detached(err));
                                 }
                             }
                             // El intervalo se cuenta al finalizar el intento.
@@ -257,11 +275,12 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                     }
                 }
             }
-            search_state(&tx,&watch,false);
+            search_state(&tx,&shared,&watch,false);
         }
     }
     if let Some(mut e)=engine.take(){
         e.stop();let r=e.report();logger.check_report(&tx,&r);
     }
+    hotkey_state::lock(&shared).session.invalidate();
     logger.record(&tx,"INFO Trainer cerrado");
 }

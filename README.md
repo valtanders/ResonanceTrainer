@@ -4,7 +4,7 @@
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.5.1-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.6.1-64748b?style=flat-square)
 ![Estado](https://img.shields.io/badge/estado-en%20validaci%C3%B3n-E8C176?style=flat-square)
 
 **Trainer externo de escritorio para FINAL FANTASY RESONANCE (Steam).**
@@ -39,6 +39,22 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 | **Reconexión automática** | Detecta un nuevo proceso sin reactivar modificaciones automáticamente. |
 | **Diagnóstico** | Lecturas de validación, contador de escrituras y registro local de eventos. |
 
+### Novedades de la v0.6.1
+
+- F11 comprueba el resultado real de minimizar y restaurar, en vez de asumir que una petición asíncrona fue suficiente.
+- La restauración y la solicitud de primer plano se realizan por separado; si la primera vía no funciona, se reintenta mediante el comando nativo de ventana y una restauración sin exigir activación.
+- Conserva el tamaño, la posición normal y la preferencia Siempre visible. Si Windows rechaza el foco, se intenta mostrar por encima de la ventana activa sin forzar una activación; el registro indica los estados confirmados y fallos.
+- El listener continúa atendiendo los demás atajos durante la transición. No hay cambios en los multiplicadores ni en su autorización.
+
+### Novedades de la v0.6.0
+
+- Atajos globales configurables mediante las API nativas de Windows, sin hooks de teclado ni overlay.
+- Selección independiente de EXP, Gil y PD mediante teclas. Aplicar es una acción separada.
+- Detección de duplicados y aviso de combinaciones que Windows no pudo registrar.
+- Preferencias persistentes, habilitación y deshabilitación global, y registro de acciones.
+- Minimizar/restaurar la ventana desde el teclado. Las teclas funcionan sin depender de que el trainer esté en primer plano.
+- Aplicación mediante la misma sesión verificada, consentimiento y ruta de comandos que el botón. Las solicitudes de atajo vencidas o de otra sesión se descartan.
+
 ### Novedades de la v0.5.1
 
 - Slider de recorrido fijo con entrada numérica independiente y contraste de la barra.
@@ -56,7 +72,7 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 - Preferencias de presentación persistentes y compatibles con la configuración anterior.
 - Versión de la ventana y del encabezado de inicio del registro tomadas de Cargo.
 
-El cálculo y las operaciones de escritura de recompensas, las firmas y los offsets permanecen sin cambios respecto de v0.4.0. La v0.5.1 añade instrumentación y recuperación de caché estrictamente de solo lectura.
+El cálculo y las operaciones de escritura de recompensas, las firmas y los offsets permanecen sin cambios respecto de v0.5.1. La v0.6.0 añade el registro de atajos y autorización vinculada a la sesión, sin cambiar el motor.
 
 Consultá el [historial de cambios](CHANGELOG.md) para conocer las versiones anteriores.
 
@@ -70,7 +86,7 @@ Consultá el [historial de cambios](CHANGELOG.md) para conocer las versiones ant
 | Steam Build ID | `27109489` |
 | Versión del menú del juego | `1.0.2.0` |
 | Proceso | `FFRS-Win64-Shipping.exe` |
-| Trainer | `0.5.1` — en validación |
+| Trainer | `0.6.1` — en validación |
 
 <details>
 <summary>Huella SHA-256 compatible</summary>
@@ -173,6 +189,27 @@ Prueba registrada en la v0.3.1, con combates equivalentes en la build objetivo:
 
 El PD puede variar por redondeo; la composición de enemigos, dificultad y bonificaciones naturales influyen en los resultados. Los valores no certifican las versiones posteriores ni los perfiles más altos.
 
+## Atajos globales
+
+En la sección **Atajos globales** del trainer, pulsá **Habilitar**. La migración desde versiones anteriores deja los atajos desactivados para no interceptar combinaciones de otras aplicaciones sin confirmación.
+
+| Tecla predeterminada | Acción |
+| :---: | :--- |
+| F6 | Marcar/desmarcar EXP |
+| F7 | Marcar/desmarcar Gil |
+| F8 | Marcar/desmarcar PD/MRP |
+| F9 | Aplicar la selección completa |
+| F10 | Desactivar todos los multiplicadores activos o pendientes |
+| F11 | Minimizar/restaurar el trainer |
+
+**F6–F8 no aplican ni restauran recompensas por sí solas:** operan sobre las casillas y conservan los valores elegidos. Después de modificar la selección, F9 aplica las tres preferencias; cada canal desmarcado solicita ×1. F10 desactiva el motor, sin borrar tus preferencias.
+
+F9 requiere conexión válida, consentimiento explícito en esa sesión y un reporte vigente. Si se reinicia el juego, el motor permanece desactivado hasta confirmar de nuevo. F10 no necesita consentimiento. No se repiten acciones al mantener una tecla presionada.
+
+En **Configurar teclas** se puede seleccionar F1–F11 con combinaciones de Ctrl, Alt o Shift. Guardar la configuración no escribe en el juego. Los duplicados se rechazan; si Windows no puede registrar alguna combinación, se informa por separado, sin sustituirla silenciosamente. Cambiá la combinación o reintentá el registro. El resto de atajos disponibles sigue operando. Deshabilitar libera las teclas globales.
+
+Las teclas funcionan en segundo plano, incluso mientras el trainer está minimizado. F11 minimiza a la barra de tareas, no oculta permanentemente la ventana. Desde v0.6.1 se verifica la restauración y se solicita el primer plano por separado; Windows puede restringir la activación de una aplicación en segundo plano. Si no se confirma, se informa en el registro y puede reintentarse o recuperarse desde la barra de tareas. Las combinaciones globales pueden interferir con otras aplicaciones, por lo que conviene deshabilitarlas cuando no las uses. No se registra el resto de las pulsaciones del teclado.
+
 ## Configuración y diagnóstico
 
 Los archivos se guardan localmente en:
@@ -211,6 +248,10 @@ ResonanceTrainer/
     ├── theme.rs       # Identidad visual y componentes
     ├── session.rs     # Worker y comandos de sesión
     ├── session_view.rs # Control de reportes y consentimiento
+    ├── hotkey_config.rs # Configuración y validación de teclas
+    ├── hotkey_state.rs # Preferencias y autorización compartidas
+    ├── hotkeys.rs      # Registro global nativo de Windows
+    ├── window_toggle.rs # Restauración asíncrona verificada de la ventana
     ├── engine.rs      # Lectura, aplicación y restauración
     ├── windows.rs     # Acceso al proceso y memoria
     ├── profile.rs     # Perfil de compatibilidad
@@ -237,7 +278,9 @@ El proyecto incluye pruebas unitarias de firmas, desplazamientos RIP, cálculo s
 | v0.4.0: compilación y persistencia | Comprobado por el usuario |
 | v0.5.0: compilación | Compiló en Windows; se informaron ocho warnings de literales f32 |
 | v0.5.0: regresión | Fallos reportados en multiplicadores y sliders; el log no registró solicitudes de aplicación |
-| v0.5.1: compilación, regresión y nueva instrumentación | Pendiente en Windows |
+| v0.5.1: compilación, regresión y nueva instrumentación | Validado por el usuario en Windows |
+| v0.6.0: registro global, configuración y regresión | Validado por el usuario, excepto restauración de F11 |
+| v0.6.1: corrección de restauración F11 | Pendiente en Windows |
 
 Seguí el [plan de pruebas](PRUEBAS.md) antes de promover una nueva versión a estable.
 

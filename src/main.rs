@@ -3,6 +3,8 @@ mod pattern;
 mod profile;
 mod rewards;
 mod settings;
+mod hotkey_config;
+mod hotkey_state;
 mod reconnect;
 mod session_view;
 mod diagnostics;
@@ -10,11 +12,14 @@ mod diagnostics;
 #[cfg(all(windows,target_pointer_width="64"))] mod engine;
 #[cfg(all(windows,target_pointer_width="64"))] mod session;
 #[cfg(all(windows,target_pointer_width="64"))] mod theme;
+#[cfg(all(windows,target_pointer_width="64"))] mod hotkeys;
+#[cfg(all(windows,target_pointer_width="64"))] mod window_toggle;
 
 #[cfg(all(windows,target_pointer_width="64"))]
 mod gui {
-    use super::{theme as t,engine::Report,profile,rewards::scale_rate,settings::{self,Preferences,Selection,PRESETS},diagnostics,session::{Command,Event,worker},session_view::SessionView};
+    use super::{theme as t,engine::Report,profile,rewards::scale_rate,settings::{self,Preferences,Selection,PRESETS},diagnostics,session::{Command,Event,worker},session_view::SessionView,hotkey_config::{HotkeyConfig,ACTION_LABELS,MOD_NAMES},hotkey_state::{self,Registration,Shared},hotkeys::Service};
     use eframe::egui;
+    use raw_window_handle::{HasWindowHandle,RawWindowHandle};
     use std::{sync::mpsc::{self,Sender,Receiver},thread,time::{Duration,Instant}};
     const FULL_SIZE:[f32;2]=[920.0,760.0];
     const COMPACT_SIZE:[f32;2]=[480.0,680.0];
@@ -26,17 +31,29 @@ mod gui {
         report:Report,preferences:Preferences,notice:String,busy:bool,
         polling:bool,session:SessionView,dirty:bool,last_change:Instant,last_save_attempt:Option<Instant>,
         save_status:String,log_error:String,
+        hotkey_state:Shared,hotkey_service:Option<Service>,hotkey_draft:HotkeyConfig,
+        hotkey_error:String,
     }
     impl App{
         fn new(cc:&eframe::CreationContext<'_>,preferences:Preferences,save_status:String)->Self{
             t::install(&cc.egui_ctx);
             let (tx,commands)=mpsc::channel();let (events,rx)=mpsc::channel();
             let auto_reconnect=preferences.auto_reconnect;
-            let worker=thread::spawn(move||worker(commands,events,auto_reconnect));
+            let hotkey_state=hotkey_state::new_shared(preferences);
+            let shared_for_worker=hotkey_state.clone();
+            let worker=thread::spawn(move||worker(commands,events,auto_reconnect,shared_for_worker));
+            let hwnd=cc.window_handle().ok().and_then(|handle|match handle.as_raw(){
+                RawWindowHandle::Win32(w)=>Some(w.hwnd.get()),_=>None,
+            });
+            let (hotkey_service,hotkey_error)=match Service::start(hotkey_state.clone(),tx.clone(),cc.egui_ctx.clone(),hwnd){
+                Ok(service)=>(Some(service),String::new()),
+                Err(err)=>(None,err),
+            };
             Self{tx,rx,worker:Some(worker),report:Report::default(),preferences,
                 notice:"Abrí el juego y elegí Detectar.".into(),busy:false,
                 polling:false,session:SessionView::default(),dirty:false,last_change:Instant::now(),last_save_attempt:None,
-                save_status,log_error:String::new()}
+                save_status,log_error:String::new(),hotkey_state,hotkey_service,
+                hotkey_draft:preferences.hotkeys,hotkey_error}
         }
         fn command(&mut self,c:Command){
             if self.tx.send(c).is_err(){
@@ -208,6 +225,78 @@ mod gui {
                 ui.colored_label(t::AMBER,"PD/MRP bloqueado si la firma o la fila de dificultad no se valida.");
             }
         }
+        fn hotkey_panel(&mut self,ui:&mut egui::Ui,shared:&mut hotkey_state::HotkeyState){
+            t::panel().show(ui,|ui|{
+                ui.set_min_width(ui.available_width());
+                let configured=self.preferences.hotkeys.enabled;
+                let available=shared.registration.iter().filter(|r|matches!(r,Registration::Registered)).count();
+                ui.horizontal_wrapped(|ui|{
+                    ui.strong("Atajos globales");
+                    if configured{t::status(ui,format!("{available}/6 disponibles"),if available==6{t::GREEN}else{t::AMBER});}
+                    else{t::status(ui,"Desactivados",t::MUTED);}
+                    if !configured&&ui.add_enabled(self.hotkey_service.is_some(),t::primary("Habilitar")).clicked(){
+                        self.preferences.hotkeys.enabled=true;
+                        shared.update_registration(self.preferences.hotkeys);
+                        self.hotkey_draft=self.preferences.hotkeys;
+                        self.mark_changed();
+                    }
+                    if configured&&ui.button("Deshabilitar").clicked(){
+                        self.preferences.hotkeys.enabled=false;
+                        shared.update_registration(self.preferences.hotkeys);
+                        self.hotkey_draft=self.preferences.hotkeys;
+                        self.mark_changed();
+                    }
+                });
+                if !self.hotkey_error.is_empty(){ui.colored_label(t::AMBER,&self.hotkey_error);}
+                egui::CollapsingHeader::new("Configurar teclas").default_open(!configured).show(ui,|ui|{
+                    ui.checkbox(&mut self.hotkey_draft.enabled,"Habilitar atajos globales");
+                    t::muted(ui,"F6–F8 (por defecto) sólo cambian las casillas; Aplicar confirma los valores. Las combinaciones registradas pueden ser consumidas por Windows aunque otra app tenga el foco.");
+                    for (i,label) in ACTION_LABELS.iter().enumerate(){
+                        ui.push_id(("hotkey",i),|ui|{
+                            ui.strong(*label);
+                            ui.horizontal_wrapped(|ui|{
+                                let binding=&mut self.hotkey_draft.bindings[i];
+                                egui::ComboBox::from_id_salt("key").selected_text(format!("F{}",binding.key)).show_ui(ui,|ui|{
+                                    for key in 1..=11{ui.selectable_value(&mut binding.key,key,format!("F{key}"));}
+                                });
+                                egui::ComboBox::from_id_salt("mods").selected_text(MOD_NAMES[binding.modifiers as usize]).show_ui(ui,|ui|{
+                                    for (value,name) in MOD_NAMES.iter().enumerate(){ui.selectable_value(&mut binding.modifiers,value as u8,*name);}
+                                });
+                            });
+                            if self.hotkey_draft!=self.preferences.hotkeys{
+                                t::muted(ui,"Configuración nueva aún no guardada.");
+                            }else{
+                                match &shared.registration[i]{
+                                    Registration::Disabled=>{t::muted(ui,"Desactivado");}
+                                    Registration::Pending=>{t::muted(ui,"Registrando…");}
+                                    Registration::Registered=>{t::status(ui,"Disponible",t::GREEN);}
+                                    Registration::Unavailable(err)=>{ui.colored_label(t::AMBER,err);}
+                                }
+                            }
+                        });
+                        ui.separator();
+                    }
+                    let validation=self.hotkey_draft.validate();
+                    if let Err(ref e)=validation{ui.colored_label(t::AMBER,e);}
+                    ui.horizontal_wrapped(|ui|{
+                        let can_save=validation.is_ok()&&self.hotkey_service.is_some();
+                        if ui.add_enabled(can_save,t::primary("Guardar configuración de teclas")).clicked(){
+                            self.preferences.hotkeys=self.hotkey_draft;
+                            shared.update_registration(self.hotkey_draft);
+                            self.notice="Configuración de atajos guardada. No modifica recompensas.".into();
+                            self.mark_changed();
+                        }
+                        if ui.button("Restablecer teclas").clicked(){
+                            let enabled=self.hotkey_draft.enabled;
+                            self.hotkey_draft=HotkeyConfig{enabled,..HotkeyConfig::default()};
+                        }
+                        if ui.add_enabled(configured&&self.hotkey_service.is_some(),egui::Button::new("Reintentar registro")).clicked(){
+                            shared.update_registration(self.preferences.hotkeys);
+                        }
+                    });
+                });
+            });
+        }
         fn diagnostics_panel(&mut self,ui:&mut egui::Ui){
             t::panel().show(ui,|ui|{
                 ui.set_min_width(ui.available_width());
@@ -281,9 +370,14 @@ mod gui {
     }
     impl eframe::App for App{
         fn update(&mut self,ctx:&egui::Context,_frame:&mut eframe::Frame){
+            // Toda edición de preferencias comparte el mismo cerrojo con el
+            // listener. No se pierde una selección realizada con la GUI oculta.
+            let state=self.hotkey_state.clone();
+            let mut shared=hotkey_state::lock(&state);
+            let before=self.preferences;
+            self.preferences=shared.preferences;
             self.poll_events();
             ctx.request_repaint_after(Duration::from_millis(150));
-            let before=self.preferences;
             // Acciones de seguridad fijas, independientes del desplazamiento del contenido.
             let apply_clicked=egui::TopBottomPanel::bottom("actions").resizable(false)
                 .frame(egui::Frame::new().fill(t::PANEL).stroke(egui::Stroke::new(1.0_f32,t::BORDER))
@@ -307,6 +401,8 @@ mod gui {
                     self.rewards(ui);
                     ui.add_space(4.0);
                     self.diagnostics_panel(ui);
+                    ui.add_space(4.0);
+                    self.hotkey_panel(ui,&mut shared);
                 });
             });
             // Captura la selección después de dibujar y procesar los controles.
@@ -314,7 +410,7 @@ mod gui {
             if apply_clicked&&self.session.can_apply(self.busy,Instant::now()){
                 let m=self.preferences.multipliers();
                 self.notice=format!("Enviando EXP ×{}, Gil ×{}, PD ×{} (sesión {}).",m.exp,m.gil,m.mrp,self.session.id);
-                self.command(Command::Apply{session:self.session.id,multipliers:m});
+                self.command(Command::Apply{session:self.session.id,multipliers:m,hotkey_at:None});
             }
             if before!=self.preferences{
                 if before.auto_reconnect!=self.preferences.auto_reconnect{
@@ -331,12 +427,23 @@ mod gui {
                 }
                 self.mark_changed();
             }
+            shared.preferences=self.preferences;
+            shared.sync_consent(&self.session,Instant::now());
             self.save_if_due();
         }
     }
     impl Drop for App{
         fn drop(&mut self){
-            if self.dirty{let _=settings::save(self.preferences);}
+            // Libera registros antes de apagar el worker. Incluso en modo
+            // minimizado conserva las últimas preferencias de selección.
+            drop(self.hotkey_service.take());
+            {
+                let mut shared=hotkey_state::lock(&self.hotkey_state);
+                shared.session.invalidate();
+                let should_save=self.dirty||self.preferences!=shared.preferences;
+                self.preferences=shared.preferences;
+                if should_save{let _=settings::save(self.preferences);}
+            }
             let _=self.tx.send(Command::Exit);
             if let Some(handle)=self.worker.take(){let _=handle.join();}
         }
