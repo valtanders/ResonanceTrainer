@@ -1,10 +1,13 @@
 # Resonance Trainer
 
+**Español** · [English](README.en.md)
+
 [![Rust](https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.6.1-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.7.1-64748b?style=flat-square)
+![Idiomas](https://img.shields.io/badge/idiomas-ES%20%7C%20EN-5573B3?style=flat-square)
 ![Estado](https://img.shields.io/badge/estado-en%20validaci%C3%B3n-E8C176?style=flat-square)
 
 **Trainer externo de escritorio para FINAL FANTASY RESONANCE (Steam).**
@@ -18,6 +21,7 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 - [Compatibilidad](#compatibilidad)
 - [Instalación y compilación](#instalación-y-compilación)
 - [Cómo usarlo](#cómo-usarlo)
+- [Atajos globales](#atajos-globales)
 - [Configuración y diagnóstico](#configuración-y-diagnóstico)
 - [Arquitectura](#arquitectura)
 - [Pruebas y desarrollo](#pruebas-y-desarrollo)
@@ -35,9 +39,24 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 | **Vista compacta** | Reduce el tamaño de la ventana y apila los controles. |
 | **Siempre visible** | Mantiene el trainer sobre otras ventanas de escritorio. |
 | **Estado por canal** | Distingue selección sin aplicar, solicitud en espera y valor activo. |
-| **Guardado de preferencias** | Guarda automáticamente valores, reconexión, vista y opción Siempre visible. |
+| **Guardado de preferencias** | Guarda automáticamente valores, idioma, reconexión, vista y opción Siempre visible. |
+| **Idiomas** | Español e inglés, seleccionables sin reiniciar. |
 | **Reconexión automática** | Detecta un nuevo proceso sin reactivar modificaciones automáticamente. |
 | **Diagnóstico** | Lecturas de validación, contador de escrituras y registro local de eventos. |
+
+### Novedades de la v0.7.1
+
+- Los indicadores de estado se dibujan como círculos sólidos con egui, sin depender de glifos de la fuente.
+- Conserva el color, el texto y significado de cada estado, en español e inglés.
+- Corrección exclusivamente visual; no cambia el motor de recompensas, la autorización, las preferencias, la reconexión ni los atajos de la v0.7.0.
+
+### Novedades de la v0.7.0
+
+- Selector **Idioma / Language** junto al título: Español e inglés, sin reiniciar ni desconectar.
+- Traducción de controles, estados, avisos, atajos y diagnósticos de la interfaz en tiempo real.
+- Preferencia persistente `language=es` o `language=en`; los archivos anteriores siguen siendo válidos y usan español por defecto.
+- Catálogo de traducciones en `src/i18n.rs`. Los mensajes internos, registro histórico en español y detalles del sistema operativo conservan su formato original.
+- Documentación en [inglés](README.en.md), nuevas pruebas de traducción y migración. Motor, autorización, reconexión y atajos sin cambios respecto de la v0.6.1 validada por el usuario.
 
 ### Novedades de la v0.6.1
 
@@ -86,7 +105,7 @@ Consultá el [historial de cambios](CHANGELOG.md) para conocer las versiones ant
 | Steam Build ID | `27109489` |
 | Versión del menú del juego | `1.0.2.0` |
 | Proceso | `FFRS-Win64-Shipping.exe` |
-| Trainer | `0.6.1` — en validación |
+| Trainer | `0.7.1` — en validación |
 
 <details>
 <summary>Huella SHA-256 compatible</summary>
@@ -212,6 +231,8 @@ Las teclas funcionan en segundo plano, incluso mientras el trainer está minimiz
 
 ## Configuración y diagnóstico
 
+El selector de idioma se encuentra junto a Vista compacta y Siempre visible. El cambio de idioma no aplica ni desactiva multiplicadores, conserva la sesión y se guarda igual que las demás preferencias. Los avisos del sistema operativo pueden conservar su propio idioma.
+
 Los archivos se guardan localmente en:
 
 ```text
@@ -221,8 +242,8 @@ Los archivos se guardan localmente en:
 └── trainer.previous.log  (si el registro ya rotó)
 ```
 
-- **settings.txt:** elecciones de cada canal y opciones de interfaz, guardadas automáticamente tras editar o mediante Guardar ahora. No contiene solicitudes de escritura activas.
-- **trainer.log:** eventos de conexión, solicitudes, avisos y errores. Se rota alrededor de 512 KiB y conserva una copia anterior. No registra partidas ni volcados de memoria.
+- **settings.txt:** elecciones de cada canal, idioma y opciones de interfaz, guardadas automáticamente tras editar o mediante Guardar ahora. No contiene solicitudes de escritura activas.
+- **trainer.log:** eventos de conexión, solicitudes, avisos y errores. Se rota alrededor de 512 KiB y conserva una copia anterior. No registra partidas ni volcados de memoria. Se mantiene en español, independientemente del idioma de la interfaz.
 
 La sección **Diagnóstico · solo lectura** muestra la clase de combate, las recompensas base por enemigo, el coeficiente original de PD/MRP y el acceso al registro. Los contadores por canal incluyen escrituras verificadas y restauraciones durante la sesión; no contabilizan batallas ni certifican las recompensas finales.
 
@@ -243,8 +264,10 @@ ResonanceTrainer/
 ├── CHANGELOG.md      # Historial de cambios
 ├── PRUEBAS.md        # Plan de regresión
 ├── README.md
+├── README.en.md      # Documentación en inglés
 └── src/
     ├── main.rs        # Interfaz y ciclo de vida
+    ├── i18n.rs         # Idiomas y catálogo de mensajes
     ├── theme.rs       # Identidad visual y componentes
     ├── session.rs     # Worker y comandos de sesión
     ├── session_view.rs # Control de reportes y consentimiento
@@ -280,7 +303,9 @@ El proyecto incluye pruebas unitarias de firmas, desplazamientos RIP, cálculo s
 | v0.5.0: regresión | Fallos reportados en multiplicadores y sliders; el log no registró solicitudes de aplicación |
 | v0.5.1: compilación, regresión y nueva instrumentación | Validado por el usuario en Windows |
 | v0.6.0: registro global, configuración y regresión | Validado por el usuario, excepto restauración de F11 |
-| v0.6.1: corrección de restauración F11 | Pendiente en Windows |
+| v0.6.1: corrección de restauración F11 | Validado por el usuario en Windows |
+| v0.7.0: idiomas y persistencia | Todas las pruebas funcionales confirmadas por el usuario; defecto visual en indicadores |
+| v0.7.1: indicadores de estado | Pendiente de compilación y prueba visual en Windows |
 
 Seguí el [plan de pruebas](PRUEBAS.md) antes de promover una nueva versión a estable.
 

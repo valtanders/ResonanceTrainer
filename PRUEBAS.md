@@ -1,11 +1,11 @@
-# Plan de regresión — v0.6.1
+# Plan de regresión — v0.7.1
 
 Usá una copia del guardado y la misma build 27109489. No uses otros mods de recompensas y no cambies dificultad. No probar todos los valores de una vez: primero valida ×2 y luego, en una partida de prueba, ×5 y ×10.
 
 ## A. Compilación
 
 - [ ] Ejecutar `Compilar.bat`; comprobar que las pruebas unitarias y la compilación terminan sin errores.
-- [ ] Confirmar que la ventana muestra v0.6.1.
+- [ ] Confirmar que la ventana muestra v0.7.1.
 
 El BAT ejecuta `cargo test` en Windows x64. En esta entrega no se ha podido ejecutar Rust/Cargo. Si falla, copiar el mensaje de error completo, sin usar un ejecutable viejo.
 
@@ -94,6 +94,30 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 - [ ] Deshabilitar atajos y comprobar que dejan de actuar. Cerrar el trainer y comprobar que las teclas vuelven a quedar disponibles para otros programas.
 - [ ] Revisar el log: se distinguen solicitudes mediante atajo y mediante interfaz, y aparecen avisos de rechazos y configuración.
 
-## G. Criterio de aceptación
+## G. Idiomas y persistencia (nuevo)
 
-Dar por validada la v0.6.1 sólo cuando compile correctamente, las pruebas unitarias pasen, se repitan las recompensas de la versión previa, la reconexión no reactive escrituras sin confirmación y ambas vistas mantengan el control de la sesión. Conservar v0.5.1 como versión de retorno hasta entonces. Si el estado armado no coincide con el resultado, enviar una captura y las líneas del registro de la misma sesión, sin afirmar que las escrituras acreditaron las recompensas.
+- [ ] Abrir la v0.7.1 con preferencias de la v0.7.0: conserva el idioma, perfil, casillas, vista y atajos. Si las preferencias proceden de v0.6.1, inicia en español.
+- [ ] Sin detectar el juego, elegir English: título de secciones, botones, casillas, mensajes de conexión, acciones fijas y configuración de atajos aparecen en inglés.
+- [ ] Expandir Diagnostics y Configure hotkeys, alternar a Español y de vuelta a English: las secciones siguen abiertas y los controles conservan sus valores.
+- [ ] Cambiar el idioma en vista compacta y completa; verificar que sliders, textos y botones no se superponen y que todas las acciones sigan accesibles.
+- [ ] Elegir English, esperar el guardado automático, cerrar y abrir: debe conservar English y las preferencias, sin multiplicadores armados. En settings.txt aparece `language=en`.
+- [ ] Volver a Español y pulsar Guardar ahora; verificar `language=es`. En una configuración anterior o con un valor inválido, el idioma predeterminado es Español.
+- [ ] Detectar, confirmar copia y aplicar ×2. Cambiar de idioma sin desconectar: PID, sesión, consentimiento, selección y canales armados no se reinician. No deben enviarse nuevas solicitudes de aplicación por el cambio de idioma.
+- [ ] Probar F6–F11 en ambos idiomas (incluida restauración), aviso de F9 bloqueado sin consentimiento y combinación duplicada. Comprobar que los estados y mensajes se traducen, con las mismas teclas y números.
+- [ ] Verificar reconexión con English: nuevo PID/sesión, Normal ×1 y confirmación desmarcada.
+- [ ] Abrir registro desde ambos idiomas: el mismo archivo permanece en español y conserva los detalles técnicos. Los errores nativos del sistema operativo pueden aparecer en su idioma original.
+- [ ] En un combate equivalente, confirmar que cambiar de idioma no altera las recompensas.
+
+## H. Indicadores visuales (v0.7.1)
+
+- [ ] Confirmar que el indicador de conexión muestra un círculo sólido gris, verde o del color de su estado, no un cuadrado vacío.
+- [ ] Comprobar círculos grises en Normal ×1, ámbar en En espera ×N y verdes en Armado ×N.
+- [ ] Confirmar que la disponibilidad de atajos (6/6 y cada atajo registrado) también usa círculos sólidos.
+- [ ] Alternar español/inglés y vista completa/compacta; los círculos permanecen alineados, los textos legibles y los controles accesibles.
+- [ ] Redimensionar la ventana; comprobar que la fila de atajos no oculta sus botones y que las tarjetas no se superponen.
+- [ ] Aplicar ×2 en una partida de prueba, confirmar los estados, realizar una batalla y desactivar. Verificar que los resultados no cambian respecto de v0.7.0.
+- [ ] Ejecutar F6–F11 y comprobar reconexión con multiplicadores desactivados.
+
+## I. Criterio de aceptación
+
+Dar por validada la v0.7.1 sólo cuando compile correctamente, las pruebas unitarias pasen, se repitan las recompensas de la versión previa, la reconexión no reactive escrituras sin confirmación y ambas vistas mantengan el control de la sesión. Conservar v0.7.0 como versión de retorno hasta entonces. Si el estado armado no coincide con el resultado, enviar una captura y las líneas del registro de la misma sesión, sin afirmar que las escrituras acreditaron las recompensas.

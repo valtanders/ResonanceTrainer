@@ -1,5 +1,24 @@
 # Historial de versiones
 
+## 0.7.1 — corrección de indicadores visuales
+
+- Sustituye el glifo Unicode de círculo por un círculo sólido dibujado mediante el pintor de egui.
+- Conserva colores, etiquetas y significado de los estados en ambos idiomas, con una fila compacta.
+- Añade una prueba automatizada para verificar las formas y colores emitidos por egui.
+- Sin cambios en el motor, las preferencias, autorización por sesión, reconexión ni atajos.
+
+Pendiente de compilación y prueba visual en Windows.
+
+## 0.7.0 — interfaz bilingüe
+
+- Selector Español / English con cambio en caliente y persistencia compatible con configuraciones anteriores.
+- Localización de etiquetas, estados, avisos, diagnósticos y configuración de atajos mediante un catálogo centralizado.
+- Se conservan mensajes internos y registro en español; no se traducen detalles técnicos externos desconocidos.
+- Documentación bilingüe y pruebas unitarias de traducción y migración.
+- Motor, firmas, cálculos, reconexión, autorización y atajos sin cambios.
+
+El usuario confirmó todas las pruebas funcionales; se reportó un defecto visual en los indicadores corregido en v0.7.1.
+
 ## 0.6.1 — restauración de ventana con F11
 
 - Separa la solicitud de restauración de la activación en primer plano. Verifica el estado efectivo mediante las API de Windows.
@@ -8,7 +27,7 @@
 - F6–F10, configuración de teclas, consentimiento por sesión y motor de recompensas sin modificaciones.
 - Pruebas unitarias de decisión y plan de prueba en escritorio con Siempre visible activado y desactivado.
 
-Pendiente de compilación y prueba real en Windows.
+Compilación y todas las pruebas confirmadas por el usuario en Windows.
 
 ## 0.6.0 — atajos globales configurables
 

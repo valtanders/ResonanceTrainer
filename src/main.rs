@@ -3,6 +3,7 @@ mod pattern;
 mod profile;
 mod rewards;
 mod settings;
+mod i18n;
 mod hotkey_config;
 mod hotkey_state;
 mod reconnect;
@@ -18,6 +19,7 @@ mod diagnostics;
 #[cfg(all(windows,target_pointer_width="64"))]
 mod gui {
     use super::{theme as t,engine::Report,profile,rewards::scale_rate,settings::{self,Preferences,Selection,PRESETS},diagnostics,session::{Command,Event,worker},session_view::SessionView,hotkey_config::{HotkeyConfig,ACTION_LABELS,MOD_NAMES},hotkey_state::{self,Registration,Shared},hotkeys::Service};
+    use super::i18n::{Language,tr,message};
     use eframe::egui;
     use raw_window_handle::{HasWindowHandle,RawWindowHandle};
     use std::{sync::mpsc::{self,Sender,Receiver},thread,time::{Duration,Instant}};
@@ -98,22 +100,22 @@ mod gui {
                 self.save_preferences();
             }
         }
-        fn reward_card(ui:&mut egui::Ui,label:&str,subtitle:&str,accent:egui::Color32,s:&mut Selection,current:u32,requested:u32,verified:u64,known:bool,connected:bool,compact:bool){
+        fn reward_card(ui:&mut egui::Ui,lang:Language,label:&str,subtitle:&str,accent:egui::Color32,s:&mut Selection,current:u32,requested:u32,verified:u64,known:bool,connected:bool,compact:bool){
             // ID estable por canal. El valor numérico nunca comparte la fila
             // del slider, por lo que sus dígitos no modifican el recorrido.
             ui.push_id(label,|ui|{
                 t::subtle().show(ui,|ui|{
                     ui.set_min_width(ui.available_width());
                     ui.horizontal_wrapped(|ui|{
-                        ui.label(egui::RichText::new(label).color(accent).strong().size(16.0));
-                        ui.checkbox(&mut s.enabled,"Habilitar");
+                        ui.label(egui::RichText::new(tr(lang,label)).color(accent).strong().size(16.0));
+                        ui.checkbox(&mut s.enabled,tr(lang,"Habilitar"));
                     });
-                    if !compact{t::muted(ui,subtitle);}
+                    if !compact{t::muted(ui,tr(lang,subtitle));}
                     ui.horizontal(|ui|{
-                        ui.label("Elegido:");
+                        ui.label(tr(lang,"Elegido:"));
                         ui.add_enabled(s.enabled,egui::DragValue::new(&mut s.value)
                             .range(1..=100).prefix("×").speed(1.0));
-                        if !s.enabled{t::muted(ui,"Efectivo ×1");}
+                        if !s.enabled{t::muted(ui,tr(lang,"Efectivo ×1"));}
                     });
                     // Misma geometría durante el arrastre, sin campo de texto
                     // integrado, sin wrap ni ajuste 'inteligente' del valor.
@@ -128,31 +130,32 @@ mod gui {
                             .show_value(false).smart_aim(false).step_by(1.0));
                     });
                     if !connected{
-                        t::status(ui,"Sin conexión · sin armar",t::MUTED);
+                        t::status(ui,tr(lang,"Sin conexión · sin armar"),t::MUTED);
                     }else if !known{
-                        t::status(ui,"Estado no confirmado",t::MUTED);
+                        t::status(ui,tr(lang,"Estado no confirmado"),t::MUTED);
                     }else if current>1{
-                        t::status(ui,format!("Armado ×{current}"),t::GREEN);
+                        t::status(ui,message(lang,&format!("Armado ×{current}")),t::GREEN);
                     }else{
-                        t::status(ui,"Normal ×1",t::MUTED);
+                        t::status(ui,tr(lang,"Normal ×1"),t::MUTED);
                     }
                     // Una fila fija evita que la siguiente tarjeta cambie de
                     // posición cuando se aplica una solicitud o cambia su valor.
                     if !known{
-                        t::muted(ui,"Sin estado de sesión actual");
+                        t::muted(ui,tr(lang,"Sin estado de sesión actual"));
                     }else if requested!=current{
-                        t::status(ui,format!("En espera ×{requested}"),t::AMBER);
+                        t::status(ui,message(lang,&format!("En espera ×{requested}")),t::AMBER);
                     }else if s.multiplier()!=requested{
-                        t::muted(ui,"Selección sin aplicar");
+                        t::muted(ui,tr(lang,"Selección sin aplicar"));
                     }else{
-                        t::muted(ui,"Selección coincide con la solicitud");
+                        t::muted(ui,tr(lang,"Selección coincide con la solicitud"));
                     }
-                    if known{t::muted(ui,format!("Escrituras verificadas: {verified}"));}
-                    else{t::muted(ui,"Escrituras verificadas: —");}
+                    if known{t::muted(ui,message(lang,&format!("Escrituras verificadas: {verified}")));}
+                    else{t::muted(ui,tr(lang,"Escrituras verificadas: —"));}
                 });
             });
         }
         fn connection(&mut self,ui:&mut egui::Ui){
+            let lang=self.preferences.language;
             t::panel().show(ui,|ui|{
                 ui.set_min_width(ui.available_width());
                 let fresh=self.session.fresh(Instant::now());
@@ -162,30 +165,31 @@ mod gui {
                     else if self.busy{("Validando juego…",t::AMBER)}
                     else if self.polling{("Esperando juego / reconexión",t::CYAN)}
                     else{("Sin conexión",t::MUTED)};
-                t::status(ui,label,color);
+                t::status(ui,tr(lang,label),color);
                 if self.report.connected{
-                    t::muted(ui,format!("Hash y firmas verificados · PID {} · Sesión {}",self.report.pid,self.session.id));
+                    t::muted(ui,message(lang,&format!("Hash y firmas verificados · PID {} · Sesión {}",self.report.pid,self.session.id)));
                 }
                 ui.horizontal_wrapped(|ui|{
-                    if ui.add_enabled(!self.busy&&!self.report.connected&&!self.session.disconnecting,egui::Button::new("Detectar juego")).clicked(){
+                    if ui.add_enabled(!self.busy&&!self.report.connected&&!self.session.disconnecting,egui::Button::new(tr(lang,"Detectar juego"))).clicked(){
                         self.busy=true;self.session.accepted=false;self.command(Command::Connect);
                     }
                     if ui.add_enabled(!self.session.disconnecting&&(self.report.connected||self.polling||self.busy),
-                        egui::Button::new(if self.report.connected{"Desconectar"}else{"Cancelar búsqueda"})).clicked(){
+                        egui::Button::new(if self.report.connected{tr(lang,"Desconectar")}else{tr(lang,"Cancelar búsqueda")})).clicked(){
                         self.session.begin_disconnect();
                         self.notice="Desconexión solicitada; esperando confirmación del motor.".into();
                         self.command(Command::Disconnect);
                     }
                     if self.busy{ui.spinner();}
-                    ui.checkbox(&mut self.preferences.auto_reconnect,"Reconexión automática")
-                        .on_hover_text("Vuelve a detectar el juego, sin reactivar multiplicadores.");
+                    ui.checkbox(&mut self.preferences.auto_reconnect,tr(lang,"Reconexión automática"))
+                        .on_hover_text(tr(lang,"Vuelve a detectar el juego, sin reactivar multiplicadores."));
                 });
             });
         }
         fn rewards(&mut self,ui:&mut egui::Ui){
-            ui.heading("Recompensas de batalla");
+            let lang=self.preferences.language;
+            ui.heading(tr(lang,"Recompensas de batalla"));
             ui.horizontal_wrapped(|ui|{
-                t::muted(ui,"Perfiles");
+                t::muted(ui,tr(lang,"Perfiles"));
                 for value in PRESETS{
                     if ui.button(format!("×{value}")).clicked(){
                         self.preferences.preset(value);
@@ -206,91 +210,92 @@ mod gui {
                 ("PD / MRP","Maestría",t::GREEN,values.mrp,requested.mrp)];
             if compact{
                 for (i,(label,subtitle,accent,current,wanted)) in cards.into_iter().enumerate(){
-                    Self::reward_card(ui,label,subtitle,accent,&mut self.preferences.selection[i],current,wanted,self.report.verified_writes[i],known,self.report.connected,true);
+                    Self::reward_card(ui,lang,label,subtitle,accent,&mut self.preferences.selection[i],current,wanted,self.report.verified_writes[i],known,self.report.connected,true);
                 }
             }else{
                 ui.columns(3,|columns|{
                     for (i,(label,subtitle,accent,current,wanted)) in cards.into_iter().enumerate(){
-                        Self::reward_card(&mut columns[i],label,subtitle,accent,&mut self.preferences.selection[i],current,wanted,self.report.verified_writes[i],known,self.report.connected,false);
+                        Self::reward_card(&mut columns[i],lang,label,subtitle,accent,&mut self.preferences.selection[i],current,wanted,self.report.verified_writes[i],known,self.report.connected,false);
                     }
                 });
             }
             if let Some(base)=self.report.rate{
                 let selected=self.preferences.multipliers().mrp;
                 if base*selected as f32>100.0{
-                    ui.colored_label(t::AMBER,format!("Límite PD/MRP: coeficiente máximo 100 (aprox. {:.2}× efectivo).",scale_rate(base,selected)/base));
+                    ui.colored_label(t::AMBER,message(lang,&format!("Límite PD/MRP: coeficiente máximo 100 (aprox. {:.2}× efectivo).",scale_rate(base,selected)/base)));
                 }
             }
             if !self.report.rate_supported&&self.report.connected{
-                ui.colored_label(t::AMBER,"PD/MRP bloqueado si la firma o la fila de dificultad no se valida.");
+                ui.colored_label(t::AMBER,tr(lang,"PD/MRP bloqueado si la firma o la fila de dificultad no se valida."));
             }
         }
         fn hotkey_panel(&mut self,ui:&mut egui::Ui,shared:&mut hotkey_state::HotkeyState){
+            let lang=self.preferences.language;
             t::panel().show(ui,|ui|{
                 ui.set_min_width(ui.available_width());
                 let configured=self.preferences.hotkeys.enabled;
                 let available=shared.registration.iter().filter(|r|matches!(r,Registration::Registered)).count();
                 ui.horizontal_wrapped(|ui|{
-                    ui.strong("Atajos globales");
-                    if configured{t::status(ui,format!("{available}/6 disponibles"),if available==6{t::GREEN}else{t::AMBER});}
-                    else{t::status(ui,"Desactivados",t::MUTED);}
-                    if !configured&&ui.add_enabled(self.hotkey_service.is_some(),t::primary("Habilitar")).clicked(){
+                    ui.strong(tr(lang,"Atajos globales"));
+                    if configured{t::status(ui,message(lang,&format!("{available}/6 disponibles")),if available==6{t::GREEN}else{t::AMBER});}
+                    else{t::status(ui,tr(lang,"Desactivados"),t::MUTED);}
+                    if !configured&&ui.add_enabled(self.hotkey_service.is_some(),t::primary(tr(lang,"Habilitar"))).clicked(){
                         self.preferences.hotkeys.enabled=true;
                         shared.update_registration(self.preferences.hotkeys);
                         self.hotkey_draft=self.preferences.hotkeys;
                         self.mark_changed();
                     }
-                    if configured&&ui.button("Deshabilitar").clicked(){
+                    if configured&&ui.button(tr(lang,"Deshabilitar")).clicked(){
                         self.preferences.hotkeys.enabled=false;
                         shared.update_registration(self.preferences.hotkeys);
                         self.hotkey_draft=self.preferences.hotkeys;
                         self.mark_changed();
                     }
                 });
-                if !self.hotkey_error.is_empty(){ui.colored_label(t::AMBER,&self.hotkey_error);}
-                egui::CollapsingHeader::new("Configurar teclas").default_open(!configured).show(ui,|ui|{
-                    ui.checkbox(&mut self.hotkey_draft.enabled,"Habilitar atajos globales");
-                    t::muted(ui,"F6–F8 (por defecto) sólo cambian las casillas; Aplicar confirma los valores. Las combinaciones registradas pueden ser consumidas por Windows aunque otra app tenga el foco.");
+                if !self.hotkey_error.is_empty(){ui.colored_label(t::AMBER,message(lang,&self.hotkey_error));}
+                egui::CollapsingHeader::new(tr(lang,"Configurar teclas")).id_salt("hotkey_config").default_open(!configured).show(ui,|ui|{
+                    ui.checkbox(&mut self.hotkey_draft.enabled,tr(lang,"Habilitar atajos globales"));
+                    t::muted(ui,tr(lang,"F6–F8 (por defecto) sólo cambian las casillas; Aplicar confirma los valores. Las combinaciones registradas pueden ser consumidas por Windows aunque otra app tenga el foco."));
                     for (i,label) in ACTION_LABELS.iter().enumerate(){
                         ui.push_id(("hotkey",i),|ui|{
-                            ui.strong(*label);
+                            ui.strong(tr(lang,label));
                             ui.horizontal_wrapped(|ui|{
                                 let binding=&mut self.hotkey_draft.bindings[i];
                                 egui::ComboBox::from_id_salt("key").selected_text(format!("F{}",binding.key)).show_ui(ui,|ui|{
                                     for key in 1..=11{ui.selectable_value(&mut binding.key,key,format!("F{key}"));}
                                 });
-                                egui::ComboBox::from_id_salt("mods").selected_text(MOD_NAMES[binding.modifiers as usize]).show_ui(ui,|ui|{
-                                    for (value,name) in MOD_NAMES.iter().enumerate(){ui.selectable_value(&mut binding.modifiers,value as u8,*name);}
+                                egui::ComboBox::from_id_salt("mods").selected_text(tr(lang,MOD_NAMES[binding.modifiers as usize])).show_ui(ui,|ui|{
+                                    for (value,name) in MOD_NAMES.iter().enumerate(){ui.selectable_value(&mut binding.modifiers,value as u8,tr(lang,name));}
                                 });
                             });
                             if self.hotkey_draft!=self.preferences.hotkeys{
-                                t::muted(ui,"Configuración nueva aún no guardada.");
+                                t::muted(ui,tr(lang,"Configuración nueva aún no guardada."));
                             }else{
                                 match &shared.registration[i]{
-                                    Registration::Disabled=>{t::muted(ui,"Desactivado");}
-                                    Registration::Pending=>{t::muted(ui,"Registrando…");}
-                                    Registration::Registered=>{t::status(ui,"Disponible",t::GREEN);}
-                                    Registration::Unavailable(err)=>{ui.colored_label(t::AMBER,err);}
+                                    Registration::Disabled=>{t::muted(ui,tr(lang,"Desactivado"));}
+                                    Registration::Pending=>{t::muted(ui,tr(lang,"Registrando…"));}
+                                    Registration::Registered=>{t::status(ui,tr(lang,"Disponible"),t::GREEN);}
+                                    Registration::Unavailable(err)=>{ui.colored_label(t::AMBER,message(lang,err));}
                                 }
                             }
                         });
                         ui.separator();
                     }
                     let validation=self.hotkey_draft.validate();
-                    if let Err(ref e)=validation{ui.colored_label(t::AMBER,e);}
+                    if let Err(ref e)=validation{ui.colored_label(t::AMBER,message(lang,e));}
                     ui.horizontal_wrapped(|ui|{
                         let can_save=validation.is_ok()&&self.hotkey_service.is_some();
-                        if ui.add_enabled(can_save,t::primary("Guardar configuración de teclas")).clicked(){
+                        if ui.add_enabled(can_save,t::primary(tr(lang,"Guardar configuración de teclas"))).clicked(){
                             self.preferences.hotkeys=self.hotkey_draft;
                             shared.update_registration(self.hotkey_draft);
                             self.notice="Configuración de atajos guardada. No modifica recompensas.".into();
                             self.mark_changed();
                         }
-                        if ui.button("Restablecer teclas").clicked(){
+                        if ui.button(tr(lang,"Restablecer teclas")).clicked(){
                             let enabled=self.hotkey_draft.enabled;
                             self.hotkey_draft=HotkeyConfig{enabled,..HotkeyConfig::default()};
                         }
-                        if ui.add_enabled(configured&&self.hotkey_service.is_some(),egui::Button::new("Reintentar registro")).clicked(){
+                        if ui.add_enabled(configured&&self.hotkey_service.is_some(),egui::Button::new(tr(lang,"Reintentar registro"))).clicked(){
                             shared.update_registration(self.preferences.hotkeys);
                         }
                     });
@@ -298,62 +303,64 @@ mod gui {
             });
         }
         fn diagnostics_panel(&mut self,ui:&mut egui::Ui){
+            let lang=self.preferences.language;
             t::panel().show(ui,|ui|{
                 ui.set_min_width(ui.available_width());
                 ui.horizontal_wrapped(|ui|{
-                    ui.strong(format!("Escrituras de la sesión: {}",self.report.writes));
+                    ui.strong(message(lang,&format!("Escrituras de la sesión: {}",self.report.writes)));
                     if self.report.connected{
-                        t::muted(ui,format!("Enemigos: {}",self.report.enemies));
+                        t::muted(ui,message(lang,&format!("Enemigos: {}",self.report.enemies)));
                     }
                 });
-                if !self.report.message.is_empty(){ui.label(&self.report.message);}
-                if !self.notice.is_empty(){t::muted(ui,self.notice.clone());}
-                if !self.log_error.is_empty(){ui.colored_label(t::AMBER,&self.log_error);}
-                egui::CollapsingHeader::new("Diagnóstico · solo lectura")
+                if !self.report.message.is_empty(){ui.label(message(lang,&self.report.message));}
+                if !self.notice.is_empty(){t::muted(ui,message(lang,&self.notice));}
+                if !self.log_error.is_empty(){ui.colored_label(t::AMBER,message(lang,&self.log_error));}
+                egui::CollapsingHeader::new(tr(lang,"Diagnóstico · solo lectura")).id_salt("diagnostics")
                     .default_open(!self.preferences.compact).show(ui,|ui|{
-                        if self.report.connected{t::muted(ui,format!("Módulo 0x{:X}",self.report.base));}
-                        ui.label(format!("Clase de combate: {} · Relecturas: {}",if self.report.class_found{"resuelta"}else{"pendiente"},self.report.class_resets));
+                        if self.report.connected{t::muted(ui,message(lang,&format!("Módulo 0x{:X}",self.report.base)));}
+                        ui.label(message(lang,&format!("Clase de combate: {} · Relecturas: {}",if self.report.class_found{"resuelta"}else{"pendiente"},self.report.class_resets)));
                         let [exp,gil,mrp]=self.report.verified_writes;
-                        ui.label(format!("Verificadas EXP / Gil / PD: {exp} / {gil} / {mrp}"));
-                        t::muted(ui,"Incluye escrituras de restauración; no certifica el resultado de la batalla.");
-                        if self.report.examples.is_empty(){t::muted(ui,"Entrá en combate para ver las recompensas base por enemigo.");}
+                        ui.label(message(lang,&format!("Verificadas EXP / Gil / PD: {exp} / {gil} / {mrp}")));
+                        t::muted(ui,tr(lang,"Incluye escrituras de restauración; no certifica el resultado de la batalla."));
+                        if self.report.examples.is_empty(){t::muted(ui,tr(lang,"Entrá en combate para ver las recompensas base por enemigo."));}
                         for (i,(exp,gil)) in self.report.examples.iter().take(5).enumerate(){
-                            t::muted(ui,format!("Enemigo {} · EXP {} · Gil {}",i+1,exp,gil));
+                            t::muted(ui,message(lang,&format!("Enemigo {} · EXP {} · Gil {}",i+1,exp,gil)));
                         }
-                        ui.label(match self.report.rate{
+                        ui.label(message(lang,&match self.report.rate{
                             Some(v)=>format!("Coeficiente MRP original: {v:.3}"),
-                            None=>"Coeficiente MRP: aún no validado".into()
-                        });
-                        if ui.button("Abrir registro").clicked(){self.open_log();}
+                            None=>"Coeficiente MRP: aún no validado".to_owned()
+                        }));
+                        if ui.button(tr(lang,"Abrir registro")).clicked(){self.open_log();}
                     });
             });
         }
         fn actions(&mut self,ui:&mut egui::Ui)->bool{
+            let lang=self.preferences.language;
             let fresh=self.session.fresh(Instant::now());
-            ui.add_enabled(fresh,egui::Checkbox::new(&mut self.session.accepted,"Confirmo la copia del guardado para esta sesión."));
+            ui.add_enabled(fresh,egui::Checkbox::new(&mut self.session.accepted,tr(lang,"Confirmo la copia del guardado para esta sesión.")));
             let can_apply=self.session.can_apply(self.busy,Instant::now());
             let selected=self.preferences.multipliers();
-            t::muted(ui,format!("Para aplicar: EXP ×{} · Gil ×{} · PD ×{}",selected.exp,selected.gil,selected.mrp));
+            t::muted(ui,message(lang,&format!("Para aplicar: EXP ×{} · Gil ×{} · PD ×{}",selected.exp,selected.gil,selected.mrp)));
             let mut apply_clicked=false;
             ui.horizontal_wrapped(|ui|{
-                if ui.add_enabled(can_apply,t::primary("Aplicar / actualizar")).clicked(){
+                if ui.add_enabled(can_apply,t::primary(tr(lang,"Aplicar / actualizar"))).clicked(){
                     apply_clicked=true;
                 }
-                if ui.add_enabled(self.report.connected&&!self.session.disconnecting,t::danger("Desactivar todo")).clicked(){
+                if ui.add_enabled(self.report.connected&&!self.session.disconnecting,t::danger(tr(lang,"Desactivar todo"))).clicked(){
                     self.notice="Cancelando solicitudes pendientes y restaurando valores.".into();
                     self.command(Command::Stop);
                 }
-                if ui.button("Guardar ahora").clicked(){self.save_preferences();}
+                if ui.button(tr(lang,"Guardar ahora")).clicked(){self.save_preferences();}
             });
-            if !self.report.connected{t::muted(ui,"Detectá el juego para habilitar Aplicar.");}
-            else if !fresh{t::muted(ui,"Esperando un reporte vigente. No se aceptan nuevas aplicaciones.");}
-            else if !self.session.accepted{t::muted(ui,"Confirmá la copia para habilitar Aplicar.");}
-            else{t::muted(ui,"Aplicá antes de derrotar a los enemigos. Guardar ahora no activa nada.");}
+            if !self.report.connected{t::muted(ui,tr(lang,"Detectá el juego para habilitar Aplicar."));}
+            else if !fresh{t::muted(ui,tr(lang,"Esperando un reporte vigente. No se aceptan nuevas aplicaciones."));}
+            else if !self.session.accepted{t::muted(ui,tr(lang,"Confirmá la copia para habilitar Aplicar."));}
+            else{t::muted(ui,tr(lang,"Aplicá antes de derrotar a los enemigos. Guardar ahora no activa nada."));}
             if self.report.restoration_uncertain{
-                ui.colored_label(t::AMBER,"Restauración no confirmada. Cerrá el juego y revisá el guardado de prueba.");
+                ui.colored_label(t::AMBER,tr(lang,"Restauración no confirmada. Cerrá el juego y revisá el guardado de prueba."));
             }
-            t::muted(ui,self.save_status.clone());
-            t::muted(ui,"No cambies dificultad ni uses otros trainers. Desactivá y desconectá antes de salir.");
+            t::muted(ui,message(lang,&self.save_status));
+            t::muted(ui,tr(lang,"No cambies dificultad ni uses otros trainers. Desactivá y desconectá antes de salir."));
             apply_clicked
         }
         fn open_log(&mut self){
@@ -391,9 +398,17 @@ mod gui {
                     });
                     t::muted(ui,format!("v{} · Steam · Build {} · Windows x64",env!("CARGO_PKG_VERSION"),profile::BUILD));
                     ui.horizontal_wrapped(|ui|{
-                        ui.checkbox(&mut self.preferences.compact,"Vista compacta");
-                        ui.checkbox(&mut self.preferences.always_on_top,"Siempre visible")
-                            .on_hover_text("Mantiene la ventana sobre otras; no es un overlay del juego.");
+                        ui.label(tr(self.preferences.language,"Idioma"));
+                        egui::ComboBox::from_id_salt("language_selector")
+                            .selected_text(self.preferences.language.native_name())
+                            .show_ui(ui,|ui|{
+                                ui.selectable_value(&mut self.preferences.language,Language::Spanish,Language::Spanish.native_name());
+                                ui.selectable_value(&mut self.preferences.language,Language::English,Language::English.native_name());
+                            });
+                        let lang=self.preferences.language;
+                        ui.checkbox(&mut self.preferences.compact,tr(lang,"Vista compacta"));
+                        ui.checkbox(&mut self.preferences.always_on_top,tr(lang,"Siempre visible"))
+                            .on_hover_text(tr(lang,"Mantiene la ventana sobre otras; no es un overlay del juego."));
                     });
                     ui.add_space(3.0);
                     self.connection(ui);
@@ -413,6 +428,7 @@ mod gui {
                 self.command(Command::Apply{session:self.session.id,multipliers:m,hotkey_at:None});
             }
             if before!=self.preferences{
+                if before.language!=self.preferences.language{ctx.request_repaint();}
                 if before.auto_reconnect!=self.preferences.auto_reconnect{
                     self.command(Command::Reconnect(self.preferences.auto_reconnect));
                 }
