@@ -1,4 +1,4 @@
-# Resonance Trainer 0.3.1 — prototipo experimental
+# Resonance Trainer 0.4.0 — estabilidad y usabilidad
 
 Aplicación externa de escritorio escrita en Rust para **FINAL FANTASY RESONANCE (Steam, Windows x64)**. No necesita Cheat Engine, UE4SS ni inyecta DLL. No modifica el ejecutable en disco ni edita los archivos de guardado.
 
@@ -9,7 +9,7 @@ Aplicación externa de escritorio escrita en Rust para **FINAL FANTASY RESONANCE
 - Proceso: FFRS-Win64-Shipping.exe.
 - SHA-256 del archivo indicado por el usuario: `B0B3829B3ACEEBA7767656B7EDE8AFF6EB4C6E4D565E543B3ED15A3488E84221`.
 - El código **bloquea** otros hashes o firmas incompatibles.
-- Los offsets de EXP/Gil y el patrón MRP provienen de una referencia anterior (1.0.1.0). La versión 0.3.0 compiló en el PC del usuario y detectó correctamente el proceso, tres enemigos, EXP y Gil base y un coeficiente MRP de 1,5. Las recompensas multiplicadas aún no se han verificado; la versión 0.3.1 corrige el flujo de activación.
+- Los offsets de EXP/Gil y el patrón MRP provienen de una referencia anterior (1.0.1.0). La versión 0.3.1 compiló y se probó en el PC del usuario: en combates equivalentes se observaron 630/660/59 (EXP/Gil/PD) sin modificar y 1260/1320/117 con ×2. Se repitió el resultado ×2 en dos combates. La diferencia de un PD es compatible con el redondeo. Estos resultados no certifican todavía la v0.4.0 ni los multiplicadores mayores.
 
 ## Compilar en tu PC
 
@@ -30,13 +30,24 @@ Resultado: `target\x86_64-pc-windows-msvc\release\resonance-trainer.exe`.
 
 La primera compilación descarga las dependencias. No se requiere conexión a Internet al ejecutar el trainer. Si Windows no permite abrir el proceso, usá el mismo nivel de permisos que el juego; no se modifica ni se desactiva ninguna protección del sistema.
 
-## Novedades de la versión 0.3.1
+## Novedades de la versión 0.4.0
+
+- Perfiles rápidos ×2, ×5, ×10, ×25, ×50 y ×100, más retorno a ×1. Seleccionan los valores de los tres canales, pero no los activan. Podés ajustar cada canal después.
+- Guardado automático de preferencias con espera de 600 ms al terminar de editar, escritura en archivo temporal y reemplazo de la configuración previa. Conserva la lectura de `settings.txt` de versiones anteriores. Si falla, informa y reintenta aproximadamente cada cinco segundos.
+- Reconexión automática opcional: después del primer Detectar, busca el nuevo proceso cada tres segundos cuando no hay conexión. Cada nuevo proceso se identifica y valida desde cero, con un motor nuevo. Nunca vuelve a aplicar preferencias de forma automática; hay que confirmar la copia y pulsar Aplicar.
+- Máximo tres intentos de conexión por PID. Si no se logra, puede reintentarse manualmente. Tras un error en una sesión todavía viva o una restauración no confirmada, bloquea la adquisición del mismo PID hasta que el juego se reinicie.
+- Desconectar / Cancelar búsqueda cancela la monitorización. Una solicitud de aplicación de otra sesión se descarta.
+- Registro local acotado en `%APPDATA%\ResonanceTrainer\trainer.log`, accesible desde el botón Abrir registro de diagnóstico. Se conserva una copia anterior al rotar alrededor de 512 KiB. Registra detecciones, solicitudes, avisos y errores; no guarda volcados de memoria ni partidas.
+- Se conserva el motor de la v0.3.1 sin cambios, incluyendo firmas, offsets, lógica de escrituras y restauración. Se añade una advertencia cuando el límite de MRP impide el multiplicador seleccionado exacto.
+- Léase [PRUEBAS.md](PRUEBAS.md) para la regresión y las pruebas con perfiles altos.
+
+## Funciones conservadas de la versión 0.3.1
 
 - El botón Aplicar / actualizar se habilita al conectar y confirmar la copia de guardado, incluso fuera de combate.
 - Las tres solicitudes son independientes. Las que no tienen aún una fuente validada permanecen en espera, sin escribir memoria hasta validar.
 - El botón permite también aplicar los tres valores a ×1. Desactivar todo cancela además todas las solicitudes pendientes.
 - Los estados En espera y Activo permiten distinguir las solicitudes de la activación real. MRP no se rearma automáticamente tras invalidarse una fila.
-- Usá una carpeta nueva para compilar esta versión; cerrá primero la anterior.
+- Cerrá la versión anterior antes de compilar y ejecutar la nueva.
 
 ## Protocolo de primera prueba
 
@@ -70,9 +81,9 @@ La activación no se conserva entre ejecuciones: sólo se guardan las preferenci
 
 - Se inspeccionaron las dos tablas CT, sin ejecutar Lua ni ensamblador.
 - Se verificaron estáticamente los offsets, firmas y datos de perfil contra los archivos aportados.
-- Se incluyen pruebas unitarias de patrones, desplazamientos RIP, multiplicación sin acumulación, límites y conflictos.
-- **No se compiló ni se ejecutó el software en este entorno:** no dispone de Rust/Cargo ni de Windows ni de una instalación del juego.
-- La validación real de los tres resultados y de la restauración permanece pendiente de una prueba en tu PC. No se garantiza compatibilidad con actualizaciones del juego.
+- Se incluyen pruebas unitarias de patrones, desplazamientos RIP, multiplicación sin acumulación, límites, conflictos, perfiles, preferencias, reconexión y rotación del registro.
+- **La v0.4.0 no se compiló ni se ejecutó en este entorno:** no dispone de Rust/Cargo ni de Windows ni de una instalación del juego. El script Compilar.bat realiza pruebas y compilación en tu PC.
+- La v0.3.1 fue validada con ×2 en tu PC; la regresión de v0.4.0, la reconexión y los multiplicadores mayores permanecen pendientes de prueba. No se garantiza compatibilidad con actualizaciones del juego.
 - Los chequeos de identidad reducen el riesgo, pero el acceso externo a memoria no es atómico respecto de la lógica del juego.
 
 ## Referencias técnicas

@@ -1,6 +1,6 @@
 use std::{ffi::c_void, mem::{size_of,zeroed}, path::PathBuf};
 use windows_sys::Win32::{
-    Foundation::{CloseHandle,HANDLE,INVALID_HANDLE_VALUE},
+    Foundation::{CloseHandle,GetLastError,ERROR_NO_MORE_FILES,HANDLE,INVALID_HANDLE_VALUE},
     System::{
         Diagnostics::{
             Debug::{ReadProcessMemory,WriteProcessMemory},
@@ -20,18 +20,29 @@ fn snapshot(flags:u32,pid:u32)->Result<Handle,String> {
 }
 pub struct Process { handle:Handle, pub pid:u32,pub base:usize,pub size:usize,pub path:PathBuf }
 impl Process {
-    pub fn find()->Result<Self,String>{
+    // Consulta barata, sin abrir el proceso ni buscar firmas.
+    pub fn probe_pid()->Result<Option<u32>,String>{
         let snap=snapshot(TH32CS_SNAPPROCESS,0)?;
         let mut entry:PROCESSENTRY32W=unsafe{zeroed()};
         entry.dwSize=size_of::<PROCESSENTRY32W>() as u32;
         let mut found=Vec::new();
         let mut ok=unsafe{Process32FirstW(snap.0,&mut entry)};
+        if ok==0{return Err(err("No se pudo enumerar la lista de procesos"));}
         while ok!=0 {
             if wide(&entry.szExeFile).eq_ignore_ascii_case(crate::profile::EXE){found.push(entry.th32ProcessID);}
             ok=unsafe{Process32NextW(snap.0,&mut entry)};
         }
-        if found.len()!=1 { return Err(if found.is_empty(){"Abrí el juego y volvé a detectar.".into()}else{"Hay más de una instancia del juego. Cerrá las adicionales.".into()}); }
-        let pid=found[0];
+        if unsafe{GetLastError()}!=ERROR_NO_MORE_FILES{
+            return Err(err("Enumeración de procesos incompleta"));
+        }
+        match found.as_slice(){
+            []=>Ok(None),
+            [pid]=>Ok(Some(*pid)),
+            _=>Err("Hay más de una instancia del juego. Cerrá las adicionales.".into()),
+        }
+    }
+    pub fn find()->Result<Self,String>{
+        let pid=Self::probe_pid()?.ok_or("Abrí el juego y volvé a detectar.")?;
         // No se escribe al detectar. Se solicitan permisos sólo sobre este proceso.
         let raw=unsafe{OpenProcess(PROCESS_QUERY_INFORMATION|PROCESS_VM_READ|PROCESS_VM_WRITE|PROCESS_VM_OPERATION,0,pid)};
         if raw.is_null(){return Err(err("No se pudo abrir el juego; usá el mismo nivel de permisos que Steam"));}

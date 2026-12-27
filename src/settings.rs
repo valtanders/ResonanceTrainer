@@ -1,0 +1,127 @@
+// Preferencias de interfaz. Nunca persiste una solicitud de escritura activa.
+use crate::rewards::Multipliers;
+use std::{fs,io::{self,Write},path::{Path,PathBuf},sync::atomic::{AtomicU64,Ordering}};
+
+pub const PRESETS:[u32;6]=[2,5,10,25,50,100];
+static TEMP_SEQUENCE:AtomicU64=AtomicU64::new(0);
+
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct Selection { pub enabled:bool, pub value:u32 }
+impl Selection {
+    pub fn new(value:u32,enabled:bool)->Self {Self{value:value.clamp(1,100),enabled}}
+    pub fn multiplier(self)->u32{if self.enabled{self.value}else{1}}
+}
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct Preferences {
+    pub selection:[Selection;3],
+    pub auto_reconnect:bool,
+}
+impl Default for Preferences {
+    fn default()->Self {Self{selection:[Selection::new(2,false);3],auto_reconnect:true}}
+}
+impl Preferences {
+    pub fn multipliers(self)->Multipliers {
+        Multipliers{exp:self.selection[0].multiplier(),gil:self.selection[1].multiplier(),mrp:self.selection[2].multiplier()}
+    }
+    // Los perfiles rápidos sólo modifican la selección visual: Aplicar requiere
+    // consentimiento y una conexión nueva validada.
+    pub fn preset(&mut self,m:u32){
+        self.selection=[Selection::new(m,m>1);3];
+    }
+    pub fn parse(text:&str)->Self {
+        let mut result=Self::default();
+        for (i,line) in text.lines().enumerate(){
+            let trimmed=line.trim();
+            if i<3 {
+                let parts:Vec<_>=trimmed.split_whitespace().collect();
+                if parts.len()==2 {
+                    if let (Ok(v),Some(enabled))=(parts[0].parse::<u32>(),parse_bool(parts[1])){
+                        result.selection[i]=Selection::new(v,enabled);
+                    }
+                }
+            }else if let Some((key,value))=trimmed.split_once('='){
+                if key.trim()=="auto_reconnect" {
+                    if let Some(v)=parse_bool(value.trim()){result.auto_reconnect=v;}
+                }
+            }
+        }
+        result
+    }
+    // Conserva el formato de las primeras tres líneas de v0.3.1.
+    pub fn encode(self)->String {
+        let lines:Vec<_>=self.selection.iter().map(|s|format!("{} {}\n",s.value,if s.enabled{1}else{0})).collect();
+        format!("{}auto_reconnect={}\n",lines.concat(),if self.auto_reconnect{1}else{0})
+    }
+}
+fn parse_bool(s:&str)->Option<bool>{match s{"1"|"true"=>Some(true),"0"|"false"=>Some(false),_=>None}}
+pub fn app_dir()->Option<PathBuf>{std::env::var_os("APPDATA").map(|p|PathBuf::from(p).join("ResonanceTrainer"))}
+pub fn config_path()->Option<PathBuf>{app_dir().map(|p|p.join("settings.txt"))}
+pub fn load()->Result<Preferences,String>{
+    let path=config_path().ok_or("No se encontró APPDATA")?;
+    match fs::read_to_string(path){
+        Ok(text)=>Ok(Preferences::parse(&text)),
+        Err(e) if e.kind()==io::ErrorKind::NotFound=>Ok(Preferences::default()),
+        Err(e)=>Err(format!("No se pudieron leer las preferencias: {e}")),
+    }
+}
+pub fn save(prefs:Preferences)->Result<(),String>{
+    let path=config_path().ok_or("No se encontró APPDATA")?;
+    save_at(&path,prefs).map_err(|e|format!("No se pudieron guardar las preferencias: {e}"))
+}
+fn save_at(path:&Path,prefs:Preferences)->io::Result<()>{
+    let parent=path.parent().ok_or_else(||io::Error::new(io::ErrorKind::InvalidInput,"Ruta inválida"))?;
+    fs::create_dir_all(parent)?;
+    let serial=TEMP_SEQUENCE.fetch_add(1,Ordering::Relaxed);
+    let temp=parent.join(format!("settings.{}.{}.tmp",std::process::id(),serial));
+    // Crea un archivo nuevo; si falla la escritura, no se toca el anterior.
+    let mut file=fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
+    let result=(||{
+        file.write_all(prefs.encode().as_bytes())?;
+        file.sync_all()?;
+        // Cerrar antes de renombrar en Windows.
+        drop(file);
+        fs::rename(&temp,path)
+    })();
+    if result.is_err(){let _=fs::remove_file(&temp);}
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test] fn legacy_migration_and_round_trip(){
+        let old=Preferences::parse("5 1\r\n8 0\r\n10 1\r\n");
+        assert_eq!(old.multipliers(),Multipliers{exp:5,gil:1,mrp:10});
+        assert!(old.auto_reconnect);
+        let mut changed=old;changed.auto_reconnect=false;
+        assert_eq!(Preferences::parse(&changed.encode()),changed);
+    }
+    #[test] fn malformed_settings_are_safe(){
+        let p=Preferences::parse("500 1\nwrong 1\n10 invalid\nauto_reconnect=bad\n");
+        assert_eq!(p.selection[0],Selection::new(100,true));
+        assert_eq!(p.selection[1],Selection::new(2,false));
+        assert_eq!(p.selection[2],Selection::new(2,false));
+        assert!(p.auto_reconnect);
+    }
+    #[test] fn profiles_and_individual_channels(){
+        let mut p=Preferences::default();
+        for m in PRESETS {
+            p.preset(m);
+            assert_eq!(p.multipliers(),Multipliers{exp:m,gil:m,mrp:m});
+        }
+        p.selection[1].enabled=false;
+        assert_eq!(p.multipliers(),Multipliers{exp:100,gil:1,mrp:100});
+        p.preset(1);
+        assert_eq!(p.multipliers(),Multipliers::default());
+    }
+    #[test] fn atomic_save_replaces_existing_preferences(){
+        let dir=std::env::temp_dir().join(format!("resonance-settings-test-{}-{}",std::process::id(),TEMP_SEQUENCE.fetch_add(1,Ordering::Relaxed)));
+        let path=dir.join("settings.txt");
+        let mut p=Preferences::default();
+        save_at(&path,p).unwrap();
+        p.preset(25);p.auto_reconnect=false;
+        save_at(&path,p).unwrap();
+        assert_eq!(Preferences::parse(&fs::read_to_string(&path).unwrap()),p);
+        fs::remove_dir_all(dir).unwrap();
+    }
+}

@@ -69,6 +69,26 @@ mod tests {
         assert!(field.target(123,2).is_err());
         assert!(field.target(500,1).is_err());
     }
+    #[test] fn all_presets_are_exact_and_not_compounded(){
+        let mut exp=OwnedInt::new(630);
+        let mut gil=OwnedInt::new(660);
+        for m in [2,5,10,25,50,100,1]{
+            let e=exp.target(exp.last,m).unwrap().unwrap_or(exp.last);
+            let g=gil.target(gil.last,m).unwrap().unwrap_or(gil.last);
+            assert_eq!(e,630*m as i32);
+            assert_eq!(g,660*m as i32);
+            exp.last=e;gil.last=g;
+            assert_eq!(exp.target(e,m).unwrap(),None);
+            assert_eq!(gil.target(g,m).unwrap(),None);
+        }
+        assert_eq!(exp.last,630);assert_eq!(gil.last,660);
+    }
+    #[test] fn mrp_cap_across_presets(){
+        for m in [2,5,10,25,50,100]{
+            assert_eq!(scale_rate(1.5,m),(1.5*m as f32).min(100.0));
+        }
+        assert_eq!(scale_rate(1.5,100),100.0);
+    }
     #[test] fn limits() {
         let mut field=OwnedInt::new(99_000_000);
         assert!(field.target(99_000_000,100).is_err());
