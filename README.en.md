@@ -1,0 +1,270 @@
+# Resonance Trainer
+
+[Español](README.md) · **English**
+
+[![Rust](https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
+[![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
+[![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
+![Version](https://img.shields.io/badge/version-0.7.0-64748b?style=flat-square)
+![Languages](https://img.shields.io/badge/languages-ES%20%7C%20EN-5573B3?style=flat-square)
+![Status](https://img.shields.io/badge/status-pending%20validation-E8C176?style=flat-square)
+
+**Standalone desktop trainer for FINAL FANTASY RESONANCE (Steam).**
+
+Customize your own local game's progression with independent experience, Gil and mastery point multipliers. Written in Rust for Windows x64. No DLL injection, Cheat Engine dependency or modification to the installed game executable.
+
+> Independent experimental project, not affiliated with Square Enix or Valve.
+> Back up your save and use only in your own local game.
+
+- [Features](#features)
+- [Compatibility](#compatibility)
+- [Build and installation](#build-and-installation)
+- [Usage](#usage)
+- [Global hotkeys](#global-hotkeys)
+- [Settings and diagnostics](#settings-and-diagnostics)
+- [Architecture](#architecture)
+- [Testing and development](#testing-and-development)
+- [Limitations and safety](#limitations-and-safety)
+- [Credits](#credits)
+
+## Features
+
+| Feature | Description |
+| :--- | :--- |
+| EXP | Experience multiplier from ×1 to ×100. |
+| Gil | Money multiplier from ×1 to ×100. |
+| MRP | Mastery modifier, subject to the game's coefficient limit. |
+| Presets | ×1, ×2, ×5, ×10, ×25, ×50 and ×100. |
+| Compact view | Smaller window with vertically stacked controls. |
+| Always on top | Keeps the trainer above ordinary desktop windows. |
+| Channel status | Distinguishes selected, pending, armed and verified writes. |
+| Preferences | Automatically saves choices, language, hotkeys and window options. |
+| Auto reconnect | Detects a new process without automatically reactivating modifications. |
+| Global hotkeys | Configurable F1–F11, optional modifiers and independent registration status. |
+| Languages | Spanish and English, switchable without restarting. |
+| Diagnostics | Read-only validation, verified-write counters and a local log. |
+
+### What's new in v0.7.0
+
+- Live language selection next to the window title.
+- Localized controls, status, diagnostics, notifications and hotkey configuration.
+- The chosen language is saved automatically; existing settings remain compatible and default to Spanish.
+- Centralized translation catalog in `src/i18n.rs`, without additional dependencies.
+- Spanish and English documentation, localization and migration tests.
+- The reward engine, session authorization, reconnection and hotkeys remain unchanged from the user-validated v0.6.1.
+
+See the [changelog](CHANGELOG.md) (Spanish) for earlier releases.
+
+## Compatibility
+
+| Item | Value |
+| :--- | :--- |
+| Platform | Windows x64 |
+| Distribution | Steam |
+| Steam App ID | 3259780 |
+| Steam Build ID | 27109489 |
+| In-game version | 1.0.2.0 |
+| Process | `FFRS-Win64-Shipping.exe` |
+| Trainer | 0.7.0 — pending validation |
+
+Compatible executable SHA-256:
+
+```text
+B0B3829B3ACEEBA7767656B7EDE8AFF6EB4C6E4D565E543B3ED15A3488E84221
+```
+
+The trainer checks the executable hash and build signatures before connecting. Other builds are rejected; a Steam update may require a new compatibility profile.
+
+## Build and installation
+
+### Requirements
+
+- Windows x64.
+- [Stable Rust / rustup](https://rustup.rs/).
+- [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the Desktop development with C++ workload and Windows SDK.
+- Git if working with the repository.
+
+Clone the repository (or open your existing local clone):
+
+```cmd
+git clone https://github.com/valtanders/ResonanceTrainer.git
+cd ResonanceTrainer
+```
+
+Use the `develop` branch for new features under validation if available.
+
+```cmd
+Compilar.bat
+```
+
+This runs the unit tests, builds for Windows x64 in release mode and copies the executable to the project root as `ResonanceTrainer.exe`. Do not run an older executable if the build fails.
+
+Manual build:
+
+```cmd
+rustup target add x86_64-pc-windows-msvc
+cargo test --target x86_64-pc-windows-msvc
+cargo build --release --target x86_64-pc-windows-msvc
+```
+
+Manual build output: `target\x86_64-pc-windows-msvc\release\resonance-trainer.exe`.
+
+Internet access is needed to download dependencies on the first build, not to use the trainer. If access to the game's process fails, run both programs at the same privilege level. Do not disable system protections.
+
+## Usage
+
+1. Start the game from Steam and load a test save.
+2. Open `ResonanceTrainer.exe` and press **Detect game**.
+3. Wait for **Game verified**.
+4. Select a preset or adjust EXP, Gil and MRP individually.
+5. Confirm the save backup for this session and press **Apply / update**.
+6. Wait for each channel to become **Armed** as its source is validated. Complete a battle and check the actual rewards.
+7. Press **Disable all** and **Disconnect** before closing the game.
+
+**Save now** only saves preferences; it does not activate any multipliers. Even if a saved preference is ×5, a new session begins with all active multipliers at ×1 and requires a new backup confirmation and explicit Apply.
+
+| Status | Meaning |
+| :--- | :--- |
+| Normal ×1 | No active multiplier for the channel. |
+| Unapplied selection | The selection differs from the engine's last request. |
+| Pending ×N | A factor has been requested but its source is not validated or activated yet. |
+| Armed ×N | The engine has armed a multiplier; does not prove the final battle reward. |
+| Unconfirmed state | No recent session report or disconnection in progress. |
+| Verified writes | Read-back verified writes in this session, including restoration. |
+
+For Compact view and Always on top, use windowed or borderless game mode. Exclusive full screen may prevent the native trainer window from remaining visible.
+
+### Example rewards
+
+Equivalent battles recorded in v0.3.1 on the target build:
+
+| Reward | Normal | ×2 |
+| :--- | ---: | ---: |
+| EXP | 630 | 1260 |
+| Gil | 660 | 1320 |
+| MRP | 59 | 117 |
+
+Enemy composition, difficulty, bonuses and rounding affect results. These values do not certify later releases or higher factors.
+
+## Global hotkeys
+
+Enable Global hotkeys explicitly. Migration from versions before v0.6.0 keeps them disabled by default.
+
+| Default key | Action |
+| :---: | :--- |
+| F6 | Toggle EXP selection |
+| F7 | Toggle Gil selection |
+| F8 | Toggle MRP selection |
+| F9 | Apply the full selection |
+| F10 | Disable all armed or pending multipliers |
+| F11 | Minimize / restore the trainer |
+
+**F6–F8 only toggle selection.** They keep the chosen factors and do not write or restore rewards themselves. F9 applies all three selections; unchecked channels request ×1. F10 stops the requested and armed channels while preserving preferences.
+
+F9 requires a verified connection, current session backup confirmation and a recent report. Restarting the game invalidates that authorization. Repeated keydown events are not processed while the key is held.
+
+Under Configure hotkeys, select F1–F11 with optional Ctrl, Alt and Shift modifiers. Duplicates are rejected and Windows registration conflicts are reported individually. Other registered hotkeys continue working. Save hotkey settings does not write to the game. Disable releases the global keys.
+
+Hotkeys also work while minimized. F11 verifies the window state and requests foreground separately; Windows may restrict focus. If foreground cannot be confirmed, retry F11 or select the taskbar icon. Global shortcuts can conflict with other programs. The trainer does not record unrelated keystrokes.
+
+## Settings and diagnostics
+
+Select Español or English using **Language**. Language changes preserve the current session, selections and authorization. The UI translates the current stored notices and states; the underlying log stays in Spanish, and native OS error details may remain in the OS language.
+
+Local files:
+
+```text
+%APPDATA%\ResonanceTrainer\
+├── settings.txt
+├── trainer.log
+└── trainer.previous.log
+```
+
+- `settings.txt`: channel selections, hotkeys, window preferences and `language=es` or `language=en`. Saves automatically or with Save now. Never persists active write requests.
+- `trainer.log`: connection events, requests, warnings and errors; rotates at about 512 KiB with one previous copy. No save files or memory dumps are recorded.
+
+Diagnostics displays the combat class, base rewards per enemy, the original MRP coefficient and verified-write counters. Counters include restoration writes and do not certify final battle rewards.
+
+## Architecture
+
+| Technology | Role |
+| :--- | :--- |
+| Rust 2021 | Application and engine |
+| eframe / egui 0.31.1 | Native desktop UI, Glow renderer |
+| windows-sys 0.59 | Windows APIs |
+| sha2 0.10 | Executable verification |
+| Cargo | Dependencies, tests and build |
+
+```text
+ResonanceTrainer/
+├── Cargo.toml
+├── Compilar.bat
+├── README.md
+├── README.en.md
+├── CHANGELOG.md
+├── PRUEBAS.md
+└── src/
+    ├── main.rs          # UI and lifecycle
+    ├── i18n.rs          # Language selection and translation catalog
+    ├── theme.rs         # Visual components
+    ├── session.rs       # Worker and commands
+    ├── session_view.rs  # Report freshness and consent
+    ├── hotkey_config.rs # Key settings and validation
+    ├── hotkey_state.rs  # Shared preferences and authorization
+    ├── hotkeys.rs       # Native global hotkeys
+    ├── window_toggle.rs # Verified asynchronous window restore
+    ├── engine.rs        # Read, apply, restore
+    ├── windows.rs       # Process and memory operations
+    ├── profile.rs       # Compatibility profile
+    ├── pattern.rs       # Signature resolution
+    ├── rewards.rs       # Calculations and limits
+    ├── reconnect.rs     # Controlled reconnection
+    ├── settings.rs      # Preference persistence
+    └── diagnostics.rs   # Rotating local log
+```
+
+The UI sends session commands over channels to the worker, which owns the engine and reports state. Translation occurs at the presentation boundary; the engine and its log retain the original diagnostics. To add another language, extend the `Language` enum, catalog, configuration codec and selector, then add coverage tests.
+
+## Testing and development
+
+Run:
+
+```cmd
+cargo test --target x86_64-pc-windows-msvc
+```
+
+Unit tests cover calculations, signatures, bounds, conflicts, presets, preferences, reconnection, session authorization, hotkeys, window transition decisions and localization.
+
+| Release | Validation |
+| :--- | :--- |
+| v0.3.1 | EXP/Gil ×2 and MRP rounding verified |
+| v0.4.0 | Build and preference persistence checked |
+| v0.5.0 | Windows build succeeded; regressions reported |
+| v0.5.1 | Regression tests passed on user's Windows PC |
+| v0.6.0 | Hotkeys verified except F11 restore |
+| v0.6.1 | All tests passed on user's Windows PC |
+| v0.7.0 | Windows compilation and regression pending |
+
+See [PRUEBAS.md](PRUEBAS.md) (Spanish) for the full regression plan. For this release, check language switching and persistence in both layouts, confirm no new reward write requests are triggered by switching languages, recheck F6–F11, and verify reconnection starts with ×1.
+
+Use `develop` for integration; promote to `main` only after successful testing. Keep compiled binaries, `target/` and local configuration out of commits.
+
+## Limitations and safety
+
+- The installed executable and save files are not edited directly.
+- EXP and Gil scale enemy base values; the game calculates the actual battle rewards.
+- MRP scales the current difficulty coefficient, capped at 100. For original coefficient 1.5, ×100 is limited to approximately ×66.67 effective.
+- The engine preserves original and last-written values and refuses to overwrite unexpected changes. Enemy reward safety bound: 100,000,000.
+- Apply before defeating enemies. Very short battles may finish before the external polling detects reward sources.
+- Do not change difficulty or combine reward trainers/mods while active. External reads and writes are not atomic relative to the game's own operations.
+- Restoration is attempted on disabling, disconnecting and normal shutdown. An unconfirmed restoration requires restarting the game. Forced termination does not guarantee restoration. Restarting clears memory modifications but **does not reverse rewards already obtained**.
+- Compatibility with future Steam builds is not guaranteed.
+
+## Credits
+
+- Katzy: Cheat Engine table v1.36 for Steam 1.0.2.0 / build 27109489, used as a technical signature reference.
+- neoru-droid: `FinalFantasyResonance_EN_v1.1.CT`, a reference for Unreal Engine structures and reward sources.
+- [Rust](https://www.rust-lang.org/), [egui](https://github.com/emilk/egui) and dependencies.
+
+Independent Rust implementation. Reference tables, their scripts and the game binaries are not redistributed. The project license remains to be chosen by its owner.

@@ -1,5 +1,5 @@
 // Preferencias de interfaz. Nunca persiste una solicitud de escritura activa.
-use crate::{rewards::Multipliers,hotkey_config::HotkeyConfig};
+use crate::{rewards::Multipliers,hotkey_config::HotkeyConfig,i18n::Language};
 use std::{fs,io::{self,Write},path::{Path,PathBuf},sync::atomic::{AtomicU64,Ordering}};
 
 pub const PRESETS:[u32;6]=[2,5,10,25,50,100];
@@ -18,9 +18,10 @@ pub struct Preferences {
     pub compact:bool,
     pub always_on_top:bool,
     pub hotkeys:HotkeyConfig,
+    pub language:Language,
 }
 impl Default for Preferences {
-    fn default()->Self {Self{selection:[Selection::new(2,false);3],auto_reconnect:true,compact:false,always_on_top:false,hotkeys:HotkeyConfig::default()}}
+    fn default()->Self {Self{selection:[Selection::new(2,false);3],auto_reconnect:true,compact:false,always_on_top:false,hotkeys:HotkeyConfig::default(),language:Language::default()}}
 }
 impl Preferences {
     pub fn multipliers(self)->Multipliers {
@@ -44,7 +45,9 @@ impl Preferences {
                     }
                 }
             }else if let Some((key,value))=trimmed.split_once('='){
-                if key.trim()=="hotkeys_bindings"{
+                if key.trim()=="language"{
+                    result.language=Language::parse(value.trim());
+                }else if key.trim()=="hotkeys_bindings"{
                     match HotkeyConfig::parse_bindings(value.trim()){
                         Some(bindings)=>result.hotkeys.bindings=bindings,
                         None=>invalid_hotkeys=true,
@@ -66,9 +69,9 @@ impl Preferences {
     // Conserva el formato de las primeras tres líneas de v0.3.1.
     pub fn encode(self)->String {
         let lines:Vec<_>=self.selection.iter().map(|s|format!("{} {}\n",s.value,if s.enabled{1}else{0})).collect();
-        format!("{}auto_reconnect={}\ncompact={}\nalways_on_top={}\nhotkeys_enabled={}\nhotkeys_bindings={}\n",lines.concat(),
+        format!("{}auto_reconnect={}\ncompact={}\nalways_on_top={}\nhotkeys_enabled={}\nhotkeys_bindings={}\nlanguage={}\n",lines.concat(),
             if self.auto_reconnect{1}else{0},if self.compact{1}else{0},if self.always_on_top{1}else{0},
-            if self.hotkeys.enabled{1}else{0},self.hotkeys.encode_bindings())
+            if self.hotkeys.enabled{1}else{0},self.hotkeys.encode_bindings(),self.language.code())
     }
 }
 fn parse_bool(s:&str)->Option<bool>{match s{"1"|"true"=>Some(true),"0"|"false"=>Some(false),_=>None}}
@@ -114,9 +117,21 @@ mod tests {
         assert!(!old.compact);
         assert!(!old.always_on_top);
         assert!(!old.hotkeys.enabled);
+        assert_eq!(old.language,Language::Spanish);
         let mut changed=old;changed.auto_reconnect=false;changed.compact=true;changed.always_on_top=true;
+        changed.language=Language::English;
         changed.hotkeys.enabled=true;changed.hotkeys.bindings[0].modifiers=2;
         assert_eq!(Preferences::parse(&changed.encode()),changed);
+    }
+    #[test] fn language_migration_and_fallback(){
+        for code in ["es","bad",""]{
+            let p=Preferences::parse(&format!("5 1\n8 0\n10 1\nlanguage={code}\n"));
+            assert_eq!(p.language,Language::Spanish);
+            assert_eq!(p.multipliers(),Multipliers{exp:5,gil:1,mrp:10});
+        }
+        let p=Preferences::parse("5 1\n8 0\n10 1\nlanguage=en\n");
+        assert_eq!(p.language,Language::English);
+        assert_eq!(Preferences::parse(&p.encode()),p);
     }
     #[test] fn malformed_settings_are_safe(){
         let p=Preferences::parse("500 1\nwrong 1\n10 invalid\nauto_reconnect=bad\n");
