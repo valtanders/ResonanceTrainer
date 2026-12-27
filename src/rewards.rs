@@ -16,6 +16,12 @@ pub fn ready_multipliers(requested:Multipliers, active:Multipliers, exp_ready:bo
     }
 }
 
+// Sólo es seguro descartar el caché de lectura si esta sesión jamás
+// modificó datos, no tiene solicitudes y no existe restauración incierta.
+pub fn can_reacquire_read_only(writes:u64,requested:Multipliers,active:Multipliers,uncertain:bool)->bool{
+    writes==0 && !requested.active() && !active.active() && !uncertain
+}
+
 // El último valor propio nunca se usa como base de una nueva multiplicación.
 #[derive(Clone, Copy, Debug)]
 pub struct OwnedInt { pub original: i32, pub last: i32, pub conflict: bool }
@@ -40,6 +46,15 @@ pub fn scale_rate(base:f32,m:u32) -> f32 { (base * m as f32).min(100.0) }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn class_recovery_only_for_pristine_read_only_sessions(){
+        let normal=Multipliers::default();
+        let scaled=Multipliers{exp:2,gil:2,mrp:2};
+        assert!(can_reacquire_read_only(0,normal,normal,false));
+        assert!(!can_reacquire_read_only(1,normal,normal,false));
+        assert!(!can_reacquire_read_only(0,scaled,normal,false));
+        assert!(!can_reacquire_read_only(0,normal,scaled,false));
+        assert!(!can_reacquire_read_only(0,normal,normal,true));
+    }
     #[test] fn independent_pending_activation() {
         let requested=Multipliers{exp:2,gil:3,mrp:4};
         let none=Multipliers::default();

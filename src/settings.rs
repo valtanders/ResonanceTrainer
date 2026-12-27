@@ -15,9 +15,11 @@ impl Selection {
 pub struct Preferences {
     pub selection:[Selection;3],
     pub auto_reconnect:bool,
+    pub compact:bool,
+    pub always_on_top:bool,
 }
 impl Default for Preferences {
-    fn default()->Self {Self{selection:[Selection::new(2,false);3],auto_reconnect:true}}
+    fn default()->Self {Self{selection:[Selection::new(2,false);3],auto_reconnect:true,compact:false,always_on_top:false}}
 }
 impl Preferences {
     pub fn multipliers(self)->Multipliers {
@@ -40,8 +42,13 @@ impl Preferences {
                     }
                 }
             }else if let Some((key,value))=trimmed.split_once('='){
-                if key.trim()=="auto_reconnect" {
-                    if let Some(v)=parse_bool(value.trim()){result.auto_reconnect=v;}
+                if let Some(v)=parse_bool(value.trim()){
+                    match key.trim(){
+                        "auto_reconnect"=>result.auto_reconnect=v,
+                        "compact"=>result.compact=v,
+                        "always_on_top"=>result.always_on_top=v,
+                        _=>{}
+                    }
                 }
             }
         }
@@ -50,7 +57,8 @@ impl Preferences {
     // Conserva el formato de las primeras tres líneas de v0.3.1.
     pub fn encode(self)->String {
         let lines:Vec<_>=self.selection.iter().map(|s|format!("{} {}\n",s.value,if s.enabled{1}else{0})).collect();
-        format!("{}auto_reconnect={}\n",lines.concat(),if self.auto_reconnect{1}else{0})
+        format!("{}auto_reconnect={}\ncompact={}\nalways_on_top={}\n",lines.concat(),
+            if self.auto_reconnect{1}else{0},if self.compact{1}else{0},if self.always_on_top{1}else{0})
     }
 }
 fn parse_bool(s:&str)->Option<bool>{match s{"1"|"true"=>Some(true),"0"|"false"=>Some(false),_=>None}}
@@ -93,7 +101,9 @@ mod tests {
         let old=Preferences::parse("5 1\r\n8 0\r\n10 1\r\n");
         assert_eq!(old.multipliers(),Multipliers{exp:5,gil:1,mrp:10});
         assert!(old.auto_reconnect);
-        let mut changed=old;changed.auto_reconnect=false;
+        assert!(!old.compact);
+        assert!(!old.always_on_top);
+        let mut changed=old;changed.auto_reconnect=false;changed.compact=true;changed.always_on_top=true;
         assert_eq!(Preferences::parse(&changed.encode()),changed);
     }
     #[test] fn malformed_settings_are_safe(){
@@ -119,7 +129,7 @@ mod tests {
         let path=dir.join("settings.txt");
         let mut p=Preferences::default();
         save_at(&path,p).unwrap();
-        p.preset(25);p.auto_reconnect=false;
+        p.preset(25);p.auto_reconnect=false;p.compact=true;p.always_on_top=true;
         save_at(&path,p).unwrap();
         assert_eq!(Preferences::parse(&fs::read_to_string(&path).unwrap()),p);
         fs::remove_dir_all(dir).unwrap();

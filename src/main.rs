@@ -4,56 +4,57 @@ mod profile;
 mod rewards;
 mod settings;
 mod reconnect;
+mod session_view;
 mod diagnostics;
 #[cfg(all(windows,target_pointer_width="64"))] mod windows;
 #[cfg(all(windows,target_pointer_width="64"))] mod engine;
 #[cfg(all(windows,target_pointer_width="64"))] mod session;
+#[cfg(all(windows,target_pointer_width="64"))] mod theme;
 
 #[cfg(all(windows,target_pointer_width="64"))]
 mod gui {
-    use super::{engine::Report,profile,rewards::scale_rate,settings::{self,Preferences,Selection,PRESETS},diagnostics,session::{Command,Event,worker}};
+    use super::{theme as t,engine::Report,profile,rewards::scale_rate,settings::{self,Preferences,Selection,PRESETS},diagnostics,session::{Command,Event,worker},session_view::SessionView};
     use eframe::egui;
     use std::{sync::mpsc::{self,Sender,Receiver},thread,time::{Duration,Instant}};
+    const FULL_SIZE:[f32;2]=[920.0,760.0];
+    const COMPACT_SIZE:[f32;2]=[480.0,680.0];
     const SAVE_DELAY:Duration=Duration::from_millis(600);
     const SAVE_RETRY:Duration=Duration::from_secs(5);
 
     struct App{
         tx:Sender<Command>,rx:Receiver<Event>,worker:Option<thread::JoinHandle<()>>,
-        report:Report,preferences:Preferences,notice:String,accepted:bool,busy:bool,
-        polling:bool,session:u64,dirty:bool,last_change:Instant,last_save_attempt:Option<Instant>,
+        report:Report,preferences:Preferences,notice:String,busy:bool,
+        polling:bool,session:SessionView,dirty:bool,last_change:Instant,last_save_attempt:Option<Instant>,
         save_status:String,log_error:String,
     }
     impl App{
-        fn new(cc:&eframe::CreationContext<'_>)->Self{
-            let mut visuals=egui::Visuals::dark();
-            visuals.panel_fill=egui::Color32::from_rgb(20,25,34);
-            visuals.widgets.active.bg_fill=egui::Color32::from_rgb(73,108,165);
-            visuals.widgets.hovered.bg_fill=egui::Color32::from_rgb(55,76,111);
-            cc.egui_ctx.set_visuals(visuals);
-            cc.egui_ctx.set_pixels_per_point(1.15);
-            let (preferences,save_status)=match settings::load(){
-                Ok(p)=>(p,"Preferencias cargadas; multiplicadores no activados.".to_owned()),
-                Err(e)=>(Preferences::default(),e),
-            };
+        fn new(cc:&eframe::CreationContext<'_>,preferences:Preferences,save_status:String)->Self{
+            t::install(&cc.egui_ctx);
             let (tx,commands)=mpsc::channel();let (events,rx)=mpsc::channel();
             let auto_reconnect=preferences.auto_reconnect;
             let worker=thread::spawn(move||worker(commands,events,auto_reconnect));
             Self{tx,rx,worker:Some(worker),report:Report::default(),preferences,
-                notice:"Abrí el juego y elegí Detectar.".into(),accepted:false,busy:false,
-                polling:false,session:0,dirty:false,last_change:Instant::now(),last_save_attempt:None,
+                notice:"Abrí el juego y elegí Detectar.".into(),busy:false,
+                polling:false,session:SessionView::default(),dirty:false,last_change:Instant::now(),last_save_attempt:None,
                 save_status,log_error:String::new()}
         }
         fn command(&mut self,c:Command){
             if self.tx.send(c).is_err(){
-                self.notice="El motor no está disponible. Reiniciá el trainer.".into();self.busy=false;
+                self.notice="El motor no está disponible. Reiniciá el trainer.".into();self.busy=false;self.session.invalidate();
             }
         }
         fn poll_events(&mut self){
             while let Ok(e)=self.rx.try_recv(){
                 match e{
                     Event::State{session,report}=>{
-                        if !report.connected||self.session!=session{self.accepted=false;}
-                        self.session=session;self.report=report;
+                        if self.session.receive(session,report.connected,Instant::now()){
+                            self.report=report;
+                        }
+                    }
+                    Event::Disconnected{session,report}=>{
+                        if self.session.complete_disconnect(session,Instant::now()){
+                            self.report=report;
+                        }
                     }
                     Event::Search{polling,busy}=>{self.polling=polling;self.busy=busy;}
                     Event::Notice(s)=>{self.notice=s;}
@@ -80,16 +81,191 @@ mod gui {
                 self.save_preferences();
             }
         }
-        fn row(ui:&mut egui::Ui,label:&str,s:&mut Selection,current:u32,requested:u32){
-            ui.horizontal(|ui|{
-                ui.checkbox(&mut s.enabled,label);
-                ui.add_enabled(s.enabled,egui::Slider::new(&mut s.value,1..=100).suffix("x"));
-                if requested!=current{
-                    ui.colored_label(egui::Color32::YELLOW,format!("En espera: {requested}x"));
-                }else if current>1{
-                    ui.colored_label(egui::Color32::LIGHT_GREEN,format!("Activo: {current}x"));
-                }else{ui.label("Activo: 1x");}
+        fn reward_card(ui:&mut egui::Ui,label:&str,subtitle:&str,accent:egui::Color32,s:&mut Selection,current:u32,requested:u32,verified:u64,known:bool,connected:bool,compact:bool){
+            // ID estable por canal. El valor numérico nunca comparte la fila
+            // del slider, por lo que sus dígitos no modifican el recorrido.
+            ui.push_id(label,|ui|{
+                t::subtle().show(ui,|ui|{
+                    ui.set_min_width(ui.available_width());
+                    ui.horizontal_wrapped(|ui|{
+                        ui.label(egui::RichText::new(label).color(accent).strong().size(16.0));
+                        ui.checkbox(&mut s.enabled,"Habilitar");
+                    });
+                    if !compact{t::muted(ui,subtitle);}
+                    ui.horizontal(|ui|{
+                        ui.label("Elegido:");
+                        ui.add_enabled(s.enabled,egui::DragValue::new(&mut s.value)
+                            .range(1..=100).prefix("×").speed(1.0));
+                        if !s.enabled{t::muted(ui,"Efectivo ×1");}
+                    });
+                    // Misma geometría durante el arrastre, sin campo de texto
+                    // integrado, sin wrap ni ajuste 'inteligente' del valor.
+                    ui.scope(|ui|{
+                        ui.spacing_mut().slider_width=if compact{280.0}else{180.0};
+                        let visuals=&mut ui.style_mut().visuals;
+                        visuals.widgets.inactive.bg_fill=t::RAIL;
+                        visuals.widgets.inactive.weak_bg_fill=t::RAIL;
+                        visuals.widgets.noninteractive.bg_fill=t::RAIL;
+                        visuals.widgets.noninteractive.weak_bg_fill=t::RAIL;
+                        ui.add_enabled(s.enabled,egui::Slider::new(&mut s.value,1..=100)
+                            .show_value(false).smart_aim(false).step_by(1.0));
+                    });
+                    if !connected{
+                        t::status(ui,"Sin conexión · sin armar",t::MUTED);
+                    }else if !known{
+                        t::status(ui,"Estado no confirmado",t::MUTED);
+                    }else if current>1{
+                        t::status(ui,format!("Armado ×{current}"),t::GREEN);
+                    }else{
+                        t::status(ui,"Normal ×1",t::MUTED);
+                    }
+                    // Una fila fija evita que la siguiente tarjeta cambie de
+                    // posición cuando se aplica una solicitud o cambia su valor.
+                    if !known{
+                        t::muted(ui,"Sin estado de sesión actual");
+                    }else if requested!=current{
+                        t::status(ui,format!("En espera ×{requested}"),t::AMBER);
+                    }else if s.multiplier()!=requested{
+                        t::muted(ui,"Selección sin aplicar");
+                    }else{
+                        t::muted(ui,"Selección coincide con la solicitud");
+                    }
+                    if known{t::muted(ui,format!("Escrituras verificadas: {verified}"));}
+                    else{t::muted(ui,"Escrituras verificadas: —");}
+                });
             });
+        }
+        fn connection(&mut self,ui:&mut egui::Ui){
+            t::panel().show(ui,|ui|{
+                ui.set_min_width(ui.available_width());
+                let fresh=self.session.fresh(Instant::now());
+                let (label,color)=if self.session.disconnecting{("Desconectando…",t::AMBER)}
+                    else if self.report.connected&&!fresh{("Motor sin reporte reciente",t::AMBER)}
+                    else if self.report.connected{("Juego verificado",t::GREEN)}
+                    else if self.busy{("Validando juego…",t::AMBER)}
+                    else if self.polling{("Esperando juego / reconexión",t::CYAN)}
+                    else{("Sin conexión",t::MUTED)};
+                t::status(ui,label,color);
+                if self.report.connected{
+                    t::muted(ui,format!("Hash y firmas verificados · PID {} · Sesión {}",self.report.pid,self.session.id));
+                }
+                ui.horizontal_wrapped(|ui|{
+                    if ui.add_enabled(!self.busy&&!self.report.connected&&!self.session.disconnecting,egui::Button::new("Detectar juego")).clicked(){
+                        self.busy=true;self.session.accepted=false;self.command(Command::Connect);
+                    }
+                    if ui.add_enabled(!self.session.disconnecting&&(self.report.connected||self.polling||self.busy),
+                        egui::Button::new(if self.report.connected{"Desconectar"}else{"Cancelar búsqueda"})).clicked(){
+                        self.session.begin_disconnect();
+                        self.notice="Desconexión solicitada; esperando confirmación del motor.".into();
+                        self.command(Command::Disconnect);
+                    }
+                    if self.busy{ui.spinner();}
+                    ui.checkbox(&mut self.preferences.auto_reconnect,"Reconexión automática")
+                        .on_hover_text("Vuelve a detectar el juego, sin reactivar multiplicadores.");
+                });
+            });
+        }
+        fn rewards(&mut self,ui:&mut egui::Ui){
+            ui.heading("Recompensas de batalla");
+            ui.horizontal_wrapped(|ui|{
+                t::muted(ui,"Perfiles");
+                for value in PRESETS{
+                    if ui.button(format!("×{value}")).clicked(){
+                        self.preferences.preset(value);
+                        self.notice=format!("Perfil ×{value} seleccionado. Pulsá Aplicar para activarlo.");
+                    }
+                }
+                if ui.button("×1").clicked(){
+                    self.preferences.preset(1);
+                    self.notice="Perfil normal seleccionado. Pulsá Aplicar o Desactivar todo para restaurar.".into();
+                }
+            });
+            let compact=self.preferences.compact||ui.available_width()<750.0;
+            let known=self.session.fresh(Instant::now());
+            let values=self.report.active;
+            let requested=self.report.requested;
+            let cards=[("EXP","Experiencia",t::CYAN,values.exp,requested.exp),
+                ("Gil","Dinero",t::GOLD,values.gil,requested.gil),
+                ("PD / MRP","Maestría",t::GREEN,values.mrp,requested.mrp)];
+            if compact{
+                for (i,(label,subtitle,accent,current,wanted)) in cards.into_iter().enumerate(){
+                    Self::reward_card(ui,label,subtitle,accent,&mut self.preferences.selection[i],current,wanted,self.report.verified_writes[i],known,self.report.connected,true);
+                }
+            }else{
+                ui.columns(3,|columns|{
+                    for (i,(label,subtitle,accent,current,wanted)) in cards.into_iter().enumerate(){
+                        Self::reward_card(&mut columns[i],label,subtitle,accent,&mut self.preferences.selection[i],current,wanted,self.report.verified_writes[i],known,self.report.connected,false);
+                    }
+                });
+            }
+            if let Some(base)=self.report.rate{
+                let selected=self.preferences.multipliers().mrp;
+                if base*selected as f32>100.0{
+                    ui.colored_label(t::AMBER,format!("Límite PD/MRP: coeficiente máximo 100 (aprox. {:.2}× efectivo).",scale_rate(base,selected)/base));
+                }
+            }
+            if !self.report.rate_supported&&self.report.connected{
+                ui.colored_label(t::AMBER,"PD/MRP bloqueado si la firma o la fila de dificultad no se valida.");
+            }
+        }
+        fn diagnostics_panel(&mut self,ui:&mut egui::Ui){
+            t::panel().show(ui,|ui|{
+                ui.set_min_width(ui.available_width());
+                ui.horizontal_wrapped(|ui|{
+                    ui.strong(format!("Escrituras de la sesión: {}",self.report.writes));
+                    if self.report.connected{
+                        t::muted(ui,format!("Enemigos: {}",self.report.enemies));
+                    }
+                });
+                if !self.report.message.is_empty(){ui.label(&self.report.message);}
+                if !self.notice.is_empty(){t::muted(ui,self.notice.clone());}
+                if !self.log_error.is_empty(){ui.colored_label(t::AMBER,&self.log_error);}
+                egui::CollapsingHeader::new("Diagnóstico · solo lectura")
+                    .default_open(!self.preferences.compact).show(ui,|ui|{
+                        if self.report.connected{t::muted(ui,format!("Módulo 0x{:X}",self.report.base));}
+                        ui.label(format!("Clase de combate: {} · Relecturas: {}",if self.report.class_found{"resuelta"}else{"pendiente"},self.report.class_resets));
+                        let [exp,gil,mrp]=self.report.verified_writes;
+                        ui.label(format!("Verificadas EXP / Gil / PD: {exp} / {gil} / {mrp}"));
+                        t::muted(ui,"Incluye escrituras de restauración; no certifica el resultado de la batalla.");
+                        if self.report.examples.is_empty(){t::muted(ui,"Entrá en combate para ver las recompensas base por enemigo.");}
+                        for (i,(exp,gil)) in self.report.examples.iter().take(5).enumerate(){
+                            t::muted(ui,format!("Enemigo {} · EXP {} · Gil {}",i+1,exp,gil));
+                        }
+                        ui.label(match self.report.rate{
+                            Some(v)=>format!("Coeficiente MRP original: {v:.3}"),
+                            None=>"Coeficiente MRP: aún no validado".into()
+                        });
+                        if ui.button("Abrir registro").clicked(){self.open_log();}
+                    });
+            });
+        }
+        fn actions(&mut self,ui:&mut egui::Ui)->bool{
+            let fresh=self.session.fresh(Instant::now());
+            ui.add_enabled(fresh,egui::Checkbox::new(&mut self.session.accepted,"Confirmo la copia del guardado para esta sesión."));
+            let can_apply=self.session.can_apply(self.busy,Instant::now());
+            let selected=self.preferences.multipliers();
+            t::muted(ui,format!("Para aplicar: EXP ×{} · Gil ×{} · PD ×{}",selected.exp,selected.gil,selected.mrp));
+            let mut apply_clicked=false;
+            ui.horizontal_wrapped(|ui|{
+                if ui.add_enabled(can_apply,t::primary("Aplicar / actualizar")).clicked(){
+                    apply_clicked=true;
+                }
+                if ui.add_enabled(self.report.connected&&!self.session.disconnecting,t::danger("Desactivar todo")).clicked(){
+                    self.notice="Cancelando solicitudes pendientes y restaurando valores.".into();
+                    self.command(Command::Stop);
+                }
+                if ui.button("Guardar ahora").clicked(){self.save_preferences();}
+            });
+            if !self.report.connected{t::muted(ui,"Detectá el juego para habilitar Aplicar.");}
+            else if !fresh{t::muted(ui,"Esperando un reporte vigente. No se aceptan nuevas aplicaciones.");}
+            else if !self.session.accepted{t::muted(ui,"Confirmá la copia para habilitar Aplicar.");}
+            else{t::muted(ui,"Aplicá antes de derrotar a los enemigos. Guardar ahora no activa nada.");}
+            if self.report.restoration_uncertain{
+                ui.colored_label(t::AMBER,"Restauración no confirmada. Cerrá el juego y revisá el guardado de prueba.");
+            }
+            t::muted(ui,self.save_status.clone());
+            t::muted(ui,"No cambies dificultad ni uses otros trainers. Desactivá y desconectá antes de salir.");
+            apply_clicked
         }
         fn open_log(&mut self){
             match diagnostics::path(){
@@ -108,102 +284,50 @@ mod gui {
             self.poll_events();
             ctx.request_repaint_after(Duration::from_millis(150));
             let before=self.preferences;
+            // Acciones de seguridad fijas, independientes del desplazamiento del contenido.
+            let apply_clicked=egui::TopBottomPanel::bottom("actions").resizable(false)
+                .frame(egui::Frame::new().fill(t::PANEL).stroke(egui::Stroke::new(1.0_f32,t::BORDER))
+                    .inner_margin(egui::Margin::same(12)))
+                .show(ctx,|ui|self.actions(ui)).inner;
             egui::CentralPanel::default().show(ctx,|ui|{
-                egui::ScrollArea::vertical().show(ui,|ui|{
-                    ui.heading(egui::RichText::new("Resonance Trainer").size(28.0).strong());
-                    ui.label(egui::RichText::new(format!("v{} · Steam · Build {} · Windows x64",env!("CARGO_PKG_VERSION"),profile::BUILD)).color(egui::Color32::LIGHT_BLUE));
-                    ui.add_space(12.0);
-                    ui.group(|ui|{
-                        let c=if self.report.connected{egui::Color32::LIGHT_GREEN}else{egui::Color32::YELLOW};
-                        let connection_label=if self.report.connected{"Juego identificado · hash y firmas verificados"}
-                            else if self.busy{"Validando juego…"}
-                            else if self.polling{"Esperando juego / reconexión"}
-                            else{"Sin conexión"};
-                        ui.colored_label(c,connection_label);
-                        if self.report.connected{ui.small(format!("PID {} | Módulo 0x{:X} | Sesión {}",self.report.pid,self.report.base,self.session));}
-                        ui.horizontal(|ui|{
-                            if ui.add_enabled(!self.busy&&!self.report.connected,egui::Button::new("Detectar juego")).clicked(){
-                                self.busy=true;self.accepted=false;self.command(Command::Connect);
-                            }
-                            if ui.add_enabled(self.report.connected||self.polling||self.busy,egui::Button::new(if self.report.connected{"Desconectar"}else{"Cancelar búsqueda"})).clicked(){
-                                self.command(Command::Disconnect);
-                            }
-                            if self.busy{ui.spinner();}
-                        });
-                        ui.checkbox(&mut self.preferences.auto_reconnect,"Reconexión automática");
-                        ui.small("Reconecta al reiniciar el juego después de Detectar. Nunca reactiva las modificaciones automáticamente.");
-                    });
-                    ui.add_space(10.0);
-                    ui.heading("Multiplicadores de batalla");
+                egui::ScrollArea::vertical().auto_shrink([false,false]).show(ui,|ui|{
                     ui.horizontal_wrapped(|ui|{
-                        ui.label("Perfiles rápidos:");
-                        for value in PRESETS{
-                            if ui.button(format!("{value}x")).clicked(){
-                                self.preferences.preset(value);
-                                self.notice=format!("Perfil {value}x seleccionado para los tres canales. Pulsá Aplicar para activarlo.");
-                            }
-                        }
-                        if ui.button("1x").clicked(){
-                            self.preferences.preset(1);
-                            self.notice="Perfil normal seleccionado. Pulsá Aplicar o Desactivar todo para restaurar.".into();
-                        }
+                        ui.label(egui::RichText::new("RESONANCE").color(t::GOLD).size(24.0).strong());
+                        ui.label(egui::RichText::new("Trainer").size(24.0));
                     });
-                    Self::row(ui,"Experiencia (EXP)",&mut self.preferences.selection[0],self.report.active.exp,self.report.requested.exp);
-                    Self::row(ui,"Dinero (Gil)",&mut self.preferences.selection[1],self.report.active.gil,self.report.requested.gil);
-                    Self::row(ui,"Maestría (MRP)",&mut self.preferences.selection[2],self.report.active.mrp,self.report.requested.mrp);
-                    if let Some(base)=self.report.rate{
-                        let selected=self.preferences.multipliers().mrp;
-                        let target=scale_rate(base,selected);
-                        if base*selected as f32>100.0{
-                            ui.colored_label(egui::Color32::YELLOW,format!("Límite MRP: coeficiente máximo 100 (aprox. {:.2}x real en esta dificultad).",target/base));
-                        }
-                    }
-                    ui.add_space(6.0);
-                    ui.group(|ui|{
-                        ui.strong("Comprobación de solo lectura");
-                        ui.label(format!("Clase de combate: {} · Enemigos identificados: {}",if self.report.class_found{"resuelta"}else{"pendiente"},self.report.enemies));
-                        if self.report.examples.is_empty(){ui.small("Entrá en un combate para ver las recompensas base por enemigo.");}
-                        for (i,(exp,gil)) in self.report.examples.iter().take(5).enumerate(){
-                            ui.small(format!("Enemigo {} · EXP {} · Gil {}",i+1,exp,gil));
-                        }
-                        ui.label(match self.report.rate{Some(v)=>format!("Coeficiente MRP original: {v:.3}"),None=>"Coeficiente MRP: aún no validado".into()});
-                        if !self.report.rate_supported && self.report.connected{ui.colored_label(egui::Color32::YELLOW,"Firma MRP ausente, ambigua o fila invalidada: MRP bloqueado.");}
-                    });
-                    ui.add_enabled(self.report.connected,egui::Checkbox::new(&mut self.accepted,"Hice una copia del guardado y acepto probar esta build."));
-                    let m=self.preferences.multipliers();
-                    let can_apply=self.report.connected&&self.accepted&&!self.busy;
+                    t::muted(ui,format!("v{} · Steam · Build {} · Windows x64",env!("CARGO_PKG_VERSION"),profile::BUILD));
                     ui.horizontal_wrapped(|ui|{
-                        let apply=egui::Button::new(egui::RichText::new("Aplicar / actualizar").strong())
-                            .fill(egui::Color32::from_rgb(44,101,159));
-                        if ui.add_enabled(can_apply,apply).clicked(){
-                            self.notice="Solicitud enviada. Cada canal espera su propia validación.".into();
-                            self.command(Command::Apply{session:self.session,multipliers:m});
-                        }
-                        if ui.add_enabled(self.report.connected,egui::Button::new("Desactivar todo")).clicked(){
-                            self.notice="Cancelando solicitudes pendientes y restaurando valores.".into();
-                            self.command(Command::Stop);
-                        }
-                        if ui.button("Guardar ahora").clicked(){self.save_preferences();}
+                        ui.checkbox(&mut self.preferences.compact,"Vista compacta");
+                        ui.checkbox(&mut self.preferences.always_on_top,"Siempre visible")
+                            .on_hover_text("Mantiene la ventana sobre otras; no es un overlay del juego.");
                     });
-                    if !self.report.connected{ui.small("Para habilitar Aplicar, detectá el juego primero.");}
-                    else if !self.accepted{ui.small("Para habilitar Aplicar, confirmá la copia del guardado para esta sesión.");}
-                    else{ui.small("Podés aplicar fuera de combate. Las fuentes se validan individualmente.");}
-                    ui.separator();
-                    ui.label(format!("Escrituras realizadas: {}",self.report.writes));
-                    ui.label(&self.report.message);
-                    if !self.notice.is_empty(){ui.small(&self.notice);}
-                    if self.report.restoration_uncertain{ui.colored_label(egui::Color32::YELLOW,"Restauración no confirmada: cerrá el juego y revisá tu guardado de prueba.");}
-                    ui.small(&self.save_status);
-                    if !self.log_error.is_empty(){ui.colored_label(egui::Color32::YELLOW,&self.log_error);}
-                    ui.horizontal(|ui|{
-                        if ui.button("Abrir registro de diagnóstico").clicked(){self.open_log();}
-                    });
-                    ui.small("No cambies dificultad ni uses otros trainers mientras esté activo. Desactivá y desconectá antes de salir. No modifica el ejecutable en disco.");
+                    ui.add_space(3.0);
+                    self.connection(ui);
+                    ui.add_space(4.0);
+                    self.rewards(ui);
+                    ui.add_space(4.0);
+                    self.diagnostics_panel(ui);
                 });
             });
+            // Captura la selección después de dibujar y procesar los controles.
+            // Nunca reutiliza una solicitud de una sesión anterior.
+            if apply_clicked&&self.session.can_apply(self.busy,Instant::now()){
+                let m=self.preferences.multipliers();
+                self.notice=format!("Enviando EXP ×{}, Gil ×{}, PD ×{} (sesión {}).",m.exp,m.gil,m.mrp,self.session.id);
+                self.command(Command::Apply{session:self.session.id,multipliers:m});
+            }
             if before!=self.preferences{
                 if before.auto_reconnect!=self.preferences.auto_reconnect{
                     self.command(Command::Reconnect(self.preferences.auto_reconnect));
+                }
+                if before.compact!=self.preferences.compact{
+                    let size=if self.preferences.compact{COMPACT_SIZE}else{FULL_SIZE};
+                    ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(size[0],size[1])));
+                }
+                if before.always_on_top!=self.preferences.always_on_top{
+                    use egui::viewport::WindowLevel;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
+                        if self.preferences.always_on_top{WindowLevel::AlwaysOnTop}else{WindowLevel::Normal}));
                 }
                 self.mark_changed();
             }
@@ -218,8 +342,16 @@ mod gui {
         }
     }
     pub fn run()->eframe::Result<()>{
-        let options=eframe::NativeOptions{viewport:egui::ViewportBuilder::default().with_inner_size([710.0,770.0]).with_min_inner_size([570.0,500.0]),..Default::default()};
-        eframe::run_native("Resonance Trainer",options,Box::new(|cc|Ok(Box::new(App::new(cc)))))
+        let (preferences,save_status)=match settings::load(){
+            Ok(p)=>(p,"Preferencias cargadas; multiplicadores no activados.".to_owned()),
+            Err(e)=>(Preferences::default(),e),
+        };
+        let size=if preferences.compact{COMPACT_SIZE}else{FULL_SIZE};
+        let mut viewport=egui::ViewportBuilder::default().with_inner_size(size).with_min_inner_size([440.0,540.0]);
+        if preferences.always_on_top{viewport=viewport.with_always_on_top();}
+        let options=eframe::NativeOptions{viewport,..Default::default()};
+        eframe::run_native("Resonance Trainer",options,Box::new(move|cc|Ok(Box::new(App::new(cc,preferences,save_status)))))
+
     }
 }
 

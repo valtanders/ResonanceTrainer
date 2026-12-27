@@ -7,16 +7,16 @@ pub enum Command{
     Reconnect(bool), Exit,
 }
 pub enum Event{
-    State{session:u64,report:Report}, Search{polling:bool,busy:bool},
+    State{session:u64,report:Report}, Disconnected{session:u64,report:Report}, Search{polling:bool,busy:bool},
     Notice(String), LogError(String),
 }
 const PROBE_INTERVAL:Duration=Duration::from_secs(3);
 const SCAN_INTERVAL:Duration=Duration::from_millis(400);
 const REPORT_INTERVAL:Duration=Duration::from_millis(400);
 
-struct Logger{failure_reported:bool,last_warning:Option<String>}
+struct Logger{failure_reported:bool,last_warning:Option<String>,last_snapshot:Option<String>}
 impl Logger{
-    fn new()->Self{Self{failure_reported:false,last_warning:None}}
+    fn new()->Self{Self{failure_reported:false,last_warning:None,last_snapshot:None}}
     fn record(&mut self,tx:&Sender<Event>,message:&str){
         match diagnostics::append(message){
             Ok(())=>{
@@ -37,6 +37,16 @@ impl Logger{
         if self.last_warning.as_deref()!=Some(message){
             self.last_warning=Some(message.to_owned());
             self.record(tx,&format!("WARN {message}"));
+        }
+    }
+    fn snapshot(&mut self,tx:&Sender<Event>,session:u64,report:&Report){
+        let a=report.active;
+        let r=report.requested;
+        let [exp,gil,mrp]=report.verified_writes;
+        let text=format!("Sesión {session} PID {} conectado={} enemigos={} clase_relecturas={} solicitados={}/{}/{} armados={}/{}/{} escrituras={} verificadas(EXP/Gil/PD)={exp}/{gil}/{mrp}",report.pid,report.connected,report.enemies,report.class_resets,r.exp,r.gil,r.mrp,a.exp,a.gil,a.mrp,report.writes);
+        if self.last_snapshot.as_deref()!=Some(text.as_str()){
+            self.record(tx,&format!("INFO {text}"));
+            self.last_snapshot=Some(text);
         }
     }
     fn check_report(&mut self,tx:&Sender<Event>,report:&Report){
@@ -75,6 +85,11 @@ fn connect_attempt(tx:&Sender<Event>,logger:&mut Logger,pid:u32)->Result<Engine,
         return Err("El proceso cambió durante la conexión. Se exige una nueva detección.".into());
     }
     engine.tick(true)?;
+    let report=engine.report();
+    if report.active!=Multipliers::default()||report.requested!=Multipliers::default()||report.writes!=0{
+        engine.stop();
+        return Err("Estado inicial inesperado: conexión rechazada. Reiniciá el juego.".into());
+    }
     Ok(engine)
 }
 pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
@@ -86,7 +101,7 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
     let mut last_scan=Instant::now();
     let mut last_report=Instant::now();
     let mut logger=Logger::new();
-    logger.record(&tx,"INFO Resonance Trainer v0.4.0 iniciado; las escrituras comienzan desactivadas");
+    logger.record(&tx,&format!("INFO Resonance Trainer v{} iniciado; las escrituras comienzan desactivadas",env!("CARGO_PKG_VERSION")));
     search_state(&tx,&watch,false);
     loop {
         match rx.recv_timeout(Duration::from_millis(100)){
@@ -103,7 +118,9 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                 logger.record(&tx,&format!("INFO Reconexión automática: {enabled}"));
             }
             Ok(Command::Apply{session:requested_session,multipliers:m})=>{
-                if requested_session!=session || engine.is_none(){
+                logger.record(&tx,&format!("INFO Aplicar recibido: sesión {requested_session}; sesión actual {session}; EXP {}x Gil {}x PD {}x",m.exp,m.gil,m.mrp));
+                if requested_session!=session || !engine.as_ref().is_some_and(|e|e.alive()){
+                    logger.warning(&tx,"Solicitud de aplicación descartada: sesión antigua o juego no disponible.");
                     let _=tx.send(Event::Notice("Solicitud descartada: cambió o se cerró la sesión del juego.".into()));
                 } else if let Some(e)=engine.as_mut(){
                     match e.set(m){
@@ -111,6 +128,7 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                             logger.record(&tx,&format!("INFO Sesión {session}: EXP {}x; Gil {}x; MRP {}x solicitados",m.exp,m.gil,m.mrp));
                             let r=e.report();
                             logger.check_report(&tx,&r);
+                            logger.snapshot(&tx,session,&r);
                             send_state(&tx,session,r);
                             let _=tx.send(Event::Notice("Solicitud aceptada; las fuentes pendientes se validan por separado.".into()));
                         }
@@ -126,6 +144,7 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                     e.stop();
                     let r=e.report();
                     logger.check_report(&tx,&r);
+                    logger.snapshot(&tx,session,&r);
                     logger.record(&tx,if r.restoration_uncertain{"WARN Desactivación solicitada; restauración no confirmada"}else{"INFO Desactivación solicitada"});
                     send_state(&tx,session,r);
                     let _=tx.send(Event::Notice("Solicitudes pendientes canceladas.".into()));
@@ -143,7 +162,9 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                     "Desconectado; restauración no confirmada. Reiniciá el juego antes de una nueva prueba."
                 }else{"Desconectado por el usuario; búsqueda cancelada."};
                 logger.record(&tx,&format!("INFO {message}"));
-                send_state(&tx,session,reset_report(report,message.into()));
+                let report=reset_report(report,message.into());
+                logger.snapshot(&tx,session,&report);
+                let _=tx.send(Event::Disconnected{session,report});
                 search_state(&tx,&watch,false);
             }
             Err(RecvTimeoutError::Timeout)=>{}
@@ -167,7 +188,9 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                     }else if watch.polling(){
                         "Juego cerrado. Esperando el nuevo proceso; multiplicadores desactivados.".into()
                     }else{"Juego cerrado; multiplicadores desactivados.".into()};
-                    send_state(&tx,session,reset_report(report,message));
+                    let report=reset_report(report,message);
+                    logger.snapshot(&tx,session,&report);
+                    send_state(&tx,session,report);
                     engine=None;
                     last_probe=Instant::now();
                     search_state(&tx,&watch,false);
@@ -176,6 +199,7 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                     if last_report.elapsed()>=REPORT_INTERVAL{
                         let report=e.report();
                         logger.check_report(&tx,&report);
+                        logger.snapshot(&tx,session,&report);
                         send_state(&tx,session,report);
                         last_report=Instant::now();
                     }
@@ -215,7 +239,9 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool){
                                     watch.connected();
                                     logger.last_warning=None;
                                     logger.record(&tx,&format!("INFO Sesión {session}: PID {pid} validado; multiplicadores desactivados"));
-                                    send_state(&tx,session,e.report());
+                                    let report=e.report();
+                                    logger.snapshot(&tx,session,&report);
+                                    send_state(&tx,session,report);
                                     let _=tx.send(Event::Notice("Conectado. Confirmá el guardado de prueba para activar multiplicadores.".into()));
                                     engine=Some(e);
                                     last_scan=Instant::now();last_report=Instant::now();

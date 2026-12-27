@@ -1,6 +1,6 @@
 use std::{collections::{HashMap,HashSet}, fs};
 use sha2::{Digest,Sha256};
-use crate::{pattern::{self,Pe}, profile::*, rewards::{Multipliers,OwnedInt,valid_rate,scale_rate,ready_multipliers}, windows::{Process,pointer,get_u32,get_ptr}};
+use crate::{pattern::{self,Pe}, profile::*, rewards::{Multipliers,OwnedInt,valid_rate,scale_rate,ready_multipliers,can_reacquire_read_only}, windows::{Process,pointer,get_u32,get_ptr}};
 
 #[derive(Clone,Copy,Debug,Eq,PartialEq,Hash)]
 struct Object { index:usize, ptr:usize, serial:u32, slot:usize }
@@ -12,14 +12,14 @@ struct Rate { row:usize, original:f32, last:f32 }
 #[derive(Default,Clone,Debug)]
 pub struct Report {
     pub connected:bool, pub pid:u32, pub base:usize,
-    pub class_found:bool, pub enemies:usize, pub examples:Vec<(i32,i32)>, pub exp_ready:bool, pub gil_ready:bool,
+    pub class_found:bool, pub class_resets:u64, pub enemies:usize, pub examples:Vec<(i32,i32)>, pub exp_ready:bool, pub gil_ready:bool,
     pub rate:Option<f32>, pub rate_supported:bool, pub active:Multipliers, pub requested:Multipliers,
-    pub message:String, pub writes:u64, pub restoration_uncertain:bool,
+    pub message:String, pub writes:u64, pub verified_writes:[u64;3], pub restoration_uncertain:bool,
 }
 pub struct Engine {
     process:Process, name_pool:usize, obj_array:usize, diff_slot:Option<usize>,
     class:Option<Object>, checked:HashSet<Object>, blocked:HashSet<Object>, units:HashMap<Object,Unit>,
-    rate:Option<Rate>, rate_lock:bool, active:Multipliers, requested:Multipliers, writes:u64,
+    rate:Option<Rate>, rate_lock:bool, active:Multipliers, requested:Multipliers, writes:u64, verified_writes:[u64;3],
     warnings:Vec<String>, uncertain:bool, report:Report,
 }
 fn read_name(p:&Process,pool:usize,idx:u32)->Option<String>{
@@ -93,7 +93,7 @@ impl Engine {
         let diff=live_candidates(&process,&pe,DIFFICULTY_PATTERN)?;
         let diff_slot=if diff.len()==1 {Some(diff[0])}else{None};
         let report=Report{connected:true,pid:process.pid,base:process.base,rate_supported:diff_slot.is_some(),message:"Build verificada. Buscando unidades…".into(),..Default::default()};
-        Ok(Self{process,name_pool,obj_array,diff_slot,class:None,checked:HashSet::new(),blocked:HashSet::new(),units:HashMap::new(),rate:None,rate_lock:false,active:Multipliers::default(),requested:Multipliers::default(),writes:0,warnings:vec![],uncertain:false,report})
+        Ok(Self{process,name_pool,obj_array,diff_slot,class:None,checked:HashSet::new(),blocked:HashSet::new(),units:HashMap::new(),rate:None,rate_lock:false,active:Multipliers::default(),requested:Multipliers::default(),writes:0,verified_writes:[0;3],warnings:vec![],uncertain:false,report})
     }
     pub fn alive(&self)->bool {self.process.alive()}
     fn objects(&self)->Result<Vec<Object>,String>{
@@ -156,8 +156,17 @@ impl Engine {
     fn scan_units(&mut self)->Result<(),String>{
         let objects=self.objects()?;
         if self.class.is_some_and(|id|self.header(id).is_none()){
-            // No seguir escribiendo si se invalida la identidad de la clase.
-            return Err("Cambió la clase de unidades. Detené el trainer y volvé a detectar.".into());
+            // Durante una transición de mapa, una sesión que jamás escribió
+            // y no tiene solicitudes puede descartar su caché sólo de lectura.
+            // Si pudo haber modificado datos, se conserva el bloqueo original.
+            if !can_reacquire_read_only(self.writes,self.requested,self.active,self.uncertain){
+                return Err("Cambió la clase de unidades. Detené el trainer y reiniciá el juego.".into());
+            }
+            self.class=None;
+            self.checked.clear();
+            self.blocked.clear();
+            self.units.clear();
+            self.report.class_resets+=1;
         }
         if self.class.is_none(){
             self.class=self.acquire_class(&objects);
@@ -238,8 +247,8 @@ impl Engine {
                 let unit=self.units.get_mut(&id).unwrap();
                 Self::update_int(&self.process,id.ptr+GIL_OFFSET,&mut unit.gil,m.gil)
             }else{Ok(false)};
-            for (label,r) in [("EXP",exp),("Gil",gil)]{
-                match r{Ok(true)=>self.writes+=1,Ok(false)=>{},Err(e)=>{
+            for (channel,(label,r)) in [("EXP",exp),("Gil",gil)].into_iter().enumerate(){
+                match r{Ok(true)=>{self.writes+=1;self.verified_writes[channel]+=1;},Ok(false)=>{},Err(e)=>{
                     if e=="Campo en conflicto"{continue;}
                     self.uncertain=true;self.warn(format!("{label}: {e}"));
                 }}
@@ -273,6 +282,7 @@ impl Engine {
                 self.rate=Some(Rate{last:target,..old});
                 self.writes+=1;
                 if self.process.u32(old.row+MRP_OFFSET)?!=target.to_bits(){return Err("No se pudo verificar MRP".into());}
+                self.verified_writes[2]+=1;
             }
             if self.active.mrp==1{self.rate=None;}
         }else if self.active.mrp>1 && !self.rate_lock{
@@ -314,6 +324,7 @@ impl Engine {
         self.report.active=self.active;
         self.report.requested=self.requested;
         self.report.writes=self.writes;
+        self.report.verified_writes=self.verified_writes;
         self.report.restoration_uncertain=self.uncertain;
         self.report.message=if !self.warnings.is_empty(){self.warnings.last().unwrap().clone()}
             else if self.requested!=self.active{"Solicitud en espera: se activará cada multiplicador al validar su fuente.".into()}
