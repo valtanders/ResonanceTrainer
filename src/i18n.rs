@@ -91,6 +91,14 @@ fn render(template: &str, values: &[&str], depth: usize) -> Option<String> {
 
 const TEXTS: &[(&str, &str)] = &[
     ("Idioma", "Language"),
+    ("Acerca de", "About"),
+    ("Trainer externo para FINAL FANTASY RESONANCE.", "Standalone trainer for FINAL FANTASY RESONANCE."),
+    ("Proyecto independiente, no afiliado a Square Enix ni a Valve.", "Independent project, not affiliated with Square Enix or Valve."),
+    ("Usá una copia del guardado y únicamente en tu partida local.", "Back up your save and use only in your own local game."),
+    ("Repositorio en GitHub", "GitHub repository"),
+    ("Versiones y descargas", "Releases and downloads"),
+    ("Reportar un problema", "Report an issue"),
+    ("Cerrar", "Close"),
     ("Vista compacta", "Compact view"),
     ("Siempre visible", "Always on top"),
     ("Mantiene la ventana sobre otras; no es un overlay del juego.", "Keeps the window above others; this is not an in-game overlay."),

@@ -13,13 +13,14 @@ mod diagnostics;
 #[cfg(all(windows,target_pointer_width="64"))] mod engine;
 #[cfg(all(windows,target_pointer_width="64"))] mod session;
 #[cfg(all(windows,target_pointer_width="64"))] mod theme;
+#[cfg(all(windows,target_pointer_width="64"))] mod branding;
 #[cfg(all(windows,target_pointer_width="64"))] mod hotkeys;
 #[cfg(all(windows,target_pointer_width="64"))] mod window_toggle;
 
 #[cfg(all(windows,target_pointer_width="64"))]
 mod gui {
     use super::{theme as t,engine::Report,profile,rewards::scale_rate,settings::{self,Preferences,Selection,PRESETS},diagnostics,session::{Command,Event,worker},session_view::SessionView,hotkey_config::{HotkeyConfig,ACTION_LABELS,MOD_NAMES},hotkey_state::{self,Registration,Shared},hotkeys::Service};
-    use super::i18n::{Language,tr,message};
+    use super::{branding,i18n::{Language,tr,message}};
     use eframe::egui;
     use raw_window_handle::{HasWindowHandle,RawWindowHandle};
     use std::{sync::mpsc::{self,Sender,Receiver},thread,time::{Duration,Instant}};
@@ -35,10 +36,12 @@ mod gui {
         save_status:String,log_error:String,
         hotkey_state:Shared,hotkey_service:Option<Service>,hotkey_draft:HotkeyConfig,
         hotkey_error:String,
+        about_open:bool,about_icon:egui::TextureHandle,
     }
     impl App{
         fn new(cc:&eframe::CreationContext<'_>,preferences:Preferences,save_status:String)->Self{
             t::install(&cc.egui_ctx);
+            let about_icon=branding::texture(&cc.egui_ctx);
             let (tx,commands)=mpsc::channel();let (events,rx)=mpsc::channel();
             let auto_reconnect=preferences.auto_reconnect;
             let hotkey_state=hotkey_state::new_shared(preferences);
@@ -55,7 +58,7 @@ mod gui {
                 notice:"Abrí el juego y elegí Detectar.".into(),busy:false,
                 polling:false,session:SessionView::default(),dirty:false,last_change:Instant::now(),last_save_attempt:None,
                 save_status,log_error:String::new(),hotkey_state,hotkey_service,
-                hotkey_draft:preferences.hotkeys,hotkey_error}
+                hotkey_draft:preferences.hotkeys,hotkey_error,about_open:false,about_icon}
         }
         fn command(&mut self,c:Command){
             if self.tx.send(c).is_err(){
@@ -409,6 +412,7 @@ mod gui {
                         ui.checkbox(&mut self.preferences.compact,tr(lang,"Vista compacta"));
                         ui.checkbox(&mut self.preferences.always_on_top,tr(lang,"Siempre visible"))
                             .on_hover_text(tr(lang,"Mantiene la ventana sobre otras; no es un overlay del juego."));
+                        if ui.button(tr(lang,"Acerca de")).clicked(){self.about_open=true;}
                     });
                     ui.add_space(3.0);
                     self.connection(ui);
@@ -420,6 +424,7 @@ mod gui {
                     self.hotkey_panel(ui,&mut shared);
                 });
             });
+            branding::about(ctx,self.preferences.language,&mut self.about_open,&self.about_icon);
             // Captura la selección después de dibujar y procesar los controles.
             // Nunca reutiliza una solicitud de una sesión anterior.
             if apply_clicked&&self.session.can_apply(self.busy,Instant::now()){
@@ -470,10 +475,10 @@ mod gui {
             Err(e)=>(Preferences::default(),e),
         };
         let size=if preferences.compact{COMPACT_SIZE}else{FULL_SIZE};
-        let mut viewport=egui::ViewportBuilder::default().with_inner_size(size).with_min_inner_size([440.0,540.0]);
+        let mut viewport=egui::ViewportBuilder::default().with_inner_size(size).with_min_inner_size([440.0,540.0]).with_icon(branding::window_icon());
         if preferences.always_on_top{viewport=viewport.with_always_on_top();}
         let options=eframe::NativeOptions{viewport,..Default::default()};
-        eframe::run_native("Resonance Trainer",options,Box::new(move|cc|Ok(Box::new(App::new(cc,preferences,save_status)))))
+        eframe::run_native(branding::APP_NAME,options,Box::new(move|cc|Ok(Box::new(App::new(cc,preferences,save_status)))))
 
     }
 }

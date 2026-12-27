@@ -1,11 +1,11 @@
-# Plan de regresión — v0.7.1
+# Plan de regresión — v0.8.0
 
 Usá una copia del guardado y la misma build 27109489. No uses otros mods de recompensas y no cambies dificultad. No probar todos los valores de una vez: primero valida ×2 y luego, en una partida de prueba, ×5 y ×10.
 
 ## A. Compilación
 
 - [ ] Ejecutar `Compilar.bat`; comprobar que las pruebas unitarias y la compilación terminan sin errores.
-- [ ] Confirmar que la ventana muestra v0.7.1.
+- [ ] Confirmar que la ventana muestra v0.8.0.
 
 El BAT ejecuta `cargo test` en Windows x64. En esta entrega no se ha podido ejecutar Rust/Cargo. Si falla, copiar el mensaje de error completo, sin usar un ejecutable viejo.
 
@@ -96,7 +96,7 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 
 ## G. Idiomas y persistencia (nuevo)
 
-- [ ] Abrir la v0.7.1 con preferencias de la v0.7.0: conserva el idioma, perfil, casillas, vista y atajos. Si las preferencias proceden de v0.6.1, inicia en español.
+- [ ] Abrir la v0.8.0 con preferencias de la v0.7.1: conserva el idioma, perfil, casillas, vista y atajos. Si las preferencias proceden de v0.6.1, inicia en español.
 - [ ] Sin detectar el juego, elegir English: título de secciones, botones, casillas, mensajes de conexión, acciones fijas y configuración de atajos aparecen en inglés.
 - [ ] Expandir Diagnostics y Configure hotkeys, alternar a Español y de vuelta a English: las secciones siguen abiertas y los controles conservan sus valores.
 - [ ] Cambiar el idioma en vista compacta y completa; verificar que sliders, textos y botones no se superponen y que todas las acciones sigan accesibles.
@@ -118,6 +118,20 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 - [ ] Aplicar ×2 en una partida de prueba, confirmar los estados, realizar una batalla y desactivar. Verificar que los resultados no cambian respecto de v0.7.0.
 - [ ] Ejecutar F6–F11 y comprobar reconexión con multiplicadores desactivados.
 
-## I. Criterio de aceptación
+## I. Identidad y distribución (v0.8.0)
 
-Dar por validada la v0.7.1 sólo cuando compile correctamente, las pruebas unitarias pasen, se repitan las recompensas de la versión previa, la reconexión no reactive escrituras sin confirmación y ambas vistas mantengan el control de la sesión. Conservar v0.7.0 como versión de retorno hasta entonces. Si el estado armado no coincide con el resultado, enviar una captura y las líneas del registro de la misma sesión, sin afirmar que las escrituras acreditaron las recompensas.
+- [ ] Ejecutar Compilar.bat: Cargo actualiza Cargo.lock, compila recursos nativos y pasa las pruebas, incluidas las de icono y traducción.
+- [ ] Verificar icono original del EXE en Explorador de archivos, en la ventana y en la barra de tareas.
+- [ ] En Propiedades > Detalles del EXE: Producto Resonance Trainer, versión de producto 0.8.0 y versión de archivo 0.8.0.0.
+- [ ] Abrir Acerca de en español e inglés; confirmar nombre, versión, build Steam, icono y textos completos. Cerrar con botón y con X; no debe cambiar selección ni consentimiento.
+- [ ] Seguir los enlaces GitHub a repositorio, Releases y reporte de problema; verificar destino en navegador (no se requiere crear un issue).
+- [ ] Comprobar Acerca de en compacto, completo y Siempre visible, y abrir/cerrar con multiplicadores armados; revisar que la selección y motor no se modifiquen.
+- [ ] Confirmar puntos de estado, F6–F11, reconexión y multiplicadores, con una batalla de referencia y copia de guardado.
+- [ ] Subir cambios a develop, incluyendo Cargo.lock; comprobar que GitHub Actions ejecuta pruebas, compila y valida metadatos.
+- [ ] Descargar el artefacto Windows de GitHub Actions; descomprimir y comprobar el ejecutable y documentación; comparar SHA-256 del ZIP con SHA256SUMS.txt.
+- [ ] Sólo tras validar en develop, integrar a main y subir tag v0.8.0. Verificar que se crea una Release en borrador con el ZIP y checksum después del build exitoso.
+- [ ] Revisar la Release, licencia y notas antes de publicarla manualmente.
+
+## J. Criterio de aceptación
+
+Dar por validada la v0.8.0 sólo cuando compile correctamente, las pruebas unitarias pasen, se repitan las recompensas de la versión previa, la reconexión no reactive escrituras sin confirmación y ambas vistas mantengan el control de la sesión. Conservar v0.7.1 como versión de retorno hasta entonces. Si el estado armado no coincide con el resultado, enviar una captura y las líneas del registro de la misma sesión, sin afirmar que las escrituras acreditaron las recompensas.

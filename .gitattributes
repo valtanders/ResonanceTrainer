@@ -6,3 +6,5 @@
 *.dll binary
 *.png binary
 *.zip binary
+*.ico binary
+*.rgba binary

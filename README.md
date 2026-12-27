@@ -1,13 +1,16 @@
 # Resonance Trainer
 
+<img src="assets/resonance.png" alt="Icono original de Resonance Trainer" width="72" />
+
 **Español** · [English](README.en.md)
 
 [![Rust](https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.7.1-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.8.0-64748b?style=flat-square)
 ![Idiomas](https://img.shields.io/badge/idiomas-ES%20%7C%20EN-5573B3?style=flat-square)
+[![Windows CI](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml)
 ![Estado](https://img.shields.io/badge/estado-en%20validaci%C3%B3n-E8C176?style=flat-square)
 
 **Trainer externo de escritorio para FINAL FANTASY RESONANCE (Steam).**
@@ -40,9 +43,19 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 | **Siempre visible** | Mantiene el trainer sobre otras ventanas de escritorio. |
 | **Estado por canal** | Distingue selección sin aplicar, solicitud en espera y valor activo. |
 | **Guardado de preferencias** | Guarda automáticamente valores, idioma, reconexión, vista y opción Siempre visible. |
+| **Acerca de** | Información de producto, compatibilidad y enlaces al repositorio. |
 | **Idiomas** | Español e inglés, seleccionables sin reiniciar. |
 | **Reconexión automática** | Detecta un nuevo proceso sin reactivar modificaciones automáticamente. |
 | **Diagnóstico** | Lecturas de validación, contador de escrituras y registro local de eventos. |
+
+### Novedades de la v0.8.0
+
+- Icono original con la identidad dorada y azul del trainer, en el ejecutable de Windows, la barra de tareas y Acerca de.
+- Metadatos nativos de Windows (producto, descripción, versión y nombre del archivo), derivados de Cargo para evitar números de versión desactualizados.
+- Diálogo **Acerca de / About** en ambos idiomas, con enlaces al repositorio, descargas y reporte de problemas.
+- Integración continua de Windows x64 en GitHub Actions: pruebas, compilación release, validación de metadatos y paquete ZIP con SHA-256.
+- Al subir un tag igual a la versión Cargo y que apunte a un commit de `main`, se prepara una GitHub Release **en borrador** con los archivos de distribución.
+- Sin cambios en cálculo de recompensas, autorización, preferencias, reconexión ni atajos de la v0.7.1.
 
 ### Novedades de la v0.7.1
 
@@ -105,7 +118,7 @@ Consultá el [historial de cambios](CHANGELOG.md) para conocer las versiones ant
 | Steam Build ID | `27109489` |
 | Versión del menú del juego | `1.0.2.0` |
 | Proceso | `FFRS-Win64-Shipping.exe` |
-| Trainer | `0.7.1` — en validación |
+| Trainer | `0.8.0` — en validación |
 
 <details>
 <summary>Huella SHA-256 compatible</summary>
@@ -150,7 +163,9 @@ El script prepara el target x64 de Windows, ejecuta las pruebas unitarias, compi
 ResonanceTrainer.exe
 ```
 
-Si la compilación falla, no ejecutes una copia antigua del binario por error.
+Si la compilación falla, no ejecutes una copia antigua del binario por error. El SDK de Windows debe incluir el compilador de recursos `rc.exe` para incrustar el icono y los metadatos.
+
+La primera compilación de la v0.8.0 agrega una dependencia de compilación, `winresource`. Conservá el `Cargo.lock` generado por Cargo y subilo al repositorio; GitHub Actions usa `--locked` para reproducir las dependencias.
 
 <details>
 <summary>Compilación manual con Cargo</summary>
@@ -170,6 +185,18 @@ target\x86_64-pc-windows-msvc\release\resonance-trainer.exe
 </details>
 
 La primera compilación requiere conexión para descargar dependencias. El trainer no necesita Internet durante su uso. Si tenés problemas de acceso al proceso, usá el mismo nivel de permisos que el juego; no desactives protecciones del sistema.
+
+### Descargas desde GitHub
+
+Tras validar y publicar una Release, el ZIP de Windows x64 contiene el ejecutable independiente, los dos README y el historial. No requiere Rust para ejecutarlo. Consultá [Releases](https://github.com/valtanders/ResonanceTrainer/releases) y verificá que el juego coincida con la build compatible.
+
+El archivo `SHA256SUMS.txt` acompaña al ZIP para comprobar su integridad. En PowerShell:
+
+```powershell
+Get-FileHash .\ResonanceTrainer-v0.8.0-windows-x64.zip -Algorithm SHA256
+```
+
+Compará el hash con el correspondiente a ese ZIP. La comprobación SHA-256 no equivale a una firma digital ni acredita el origen por sí sola. El ejecutable aún no está firmado con Authenticode.
 
 ## Cómo usarlo
 
@@ -231,6 +258,8 @@ Las teclas funcionan en segundo plano, incluso mientras el trainer está minimiz
 
 ## Configuración y diagnóstico
 
+El botón **Acerca de** muestra la versión, la build compatible y los enlaces a GitHub; no envía datos ni modifica la partida. La conexión a Internet sólo se usa al abrir voluntariamente un enlace en el navegador.
+
 El selector de idioma se encuentra junto a Vista compacta y Siempre visible. El cambio de idioma no aplica ni desactiva multiplicadores, conserva la sesión y se guarda igual que las demás preferencias. Los avisos del sistema operativo pueden conservar su propio idioma.
 
 Los archivos se guardan localmente en:
@@ -255,11 +284,16 @@ La sección **Diagnóstico · solo lectura** muestra la clase de combate, las re
 | eframe / egui 0.31.1 | Interfaz gráfica nativa con renderizado Glow. |
 | windows-sys 0.59 | Acceso a las API de Windows. |
 | sha2 0.10 | Validación de la huella del binario. |
+| winresource 0.1.34 | Icono y metadatos PE (sólo en compilación). |
+| GitHub Actions | Compilación, pruebas y empaquetado de versiones. |
 | Cargo | Dependencias, pruebas y compilación. |
 
 ```text
 ResonanceTrainer/
 ├── Cargo.toml        # Paquete, versión y dependencias
+├── build.rs          # Recursos de Windows
+├── assets/           # Icono original (PNG, ICO y RGBA)
+├── .github/workflows/windows.yml # CI y Release en borrador
 ├── Compilar.bat      # Pruebas y compilación automatizadas
 ├── CHANGELOG.md      # Historial de cambios
 ├── PRUEBAS.md        # Plan de regresión
@@ -268,6 +302,7 @@ ResonanceTrainer/
 └── src/
     ├── main.rs        # Interfaz y ciclo de vida
     ├── i18n.rs         # Idiomas y catálogo de mensajes
+    ├── branding.rs     # Icono, enlaces y Acerca de
     ├── theme.rs       # Identidad visual y componentes
     ├── session.rs     # Worker y comandos de sesión
     ├── session_view.rs # Control de reportes y consentimiento
@@ -305,7 +340,8 @@ El proyecto incluye pruebas unitarias de firmas, desplazamientos RIP, cálculo s
 | v0.6.0: registro global, configuración y regresión | Validado por el usuario, excepto restauración de F11 |
 | v0.6.1: corrección de restauración F11 | Validado por el usuario en Windows |
 | v0.7.0: idiomas y persistencia | Todas las pruebas funcionales confirmadas por el usuario; defecto visual en indicadores |
-| v0.7.1: indicadores de estado | Pendiente de compilación y prueba visual en Windows |
+| v0.7.1: indicadores de estado | Todas las pruebas confirmadas en Windows |
+| v0.8.0: distribución e identidad | Pendiente de compilación y validación de CI |
 
 Seguí el [plan de pruebas](PRUEBAS.md) antes de promover una nueva versión a estable.
 
@@ -315,6 +351,24 @@ Seguí el [plan de pruebas](PRUEBAS.md) antes de promover una nueva versión a e
 - `develop`: integración y validación de nuevas funcionalidades.
 
 Antes de integrar cambios, ejecutá las pruebas y verificá que la aplicación funciona con la build objetivo. No incluyas `target/`, binarios compilados ni archivos locales de configuración en los commits.
+
+### Integración continua y releases
+
+El workflow [Windows x64 CI and release](.github/workflows/windows.yml) se ejecuta sobre pushes en `develop` y `main`, pull requests hacia esas ramas y ejecución manual. Usa Rust estable, ejecuta las pruebas con `--locked`, compila para `x86_64-pc-windows-msvc` y comprueba los metadatos del EXE. El ZIP y su checksum quedan disponibles como artefacto del run durante 14 días, sujeto a la configuración de GitHub.
+
+Para generar la Release en borrador:
+
+1. Probá localmente y subí a `develop` todos los cambios, incluido `Cargo.lock`.
+2. Verificá que el workflow termine correctamente en GitHub Actions.
+3. Integrá la versión validada a `main` y subí esa rama.
+4. Desde `main`, creá y publicá el tag que corresponda al valor de Cargo:
+
+```cmd
+git tag -a v0.8.0 -m "Resonance Trainer v0.8.0"
+git push origin v0.8.0
+```
+
+El flujo comprueba que el tag coincide con Cargo y pertenece a `main`. Sólo si pasan las pruebas crea una Release en borrador con el ZIP y SHA-256. Revisá los archivos y notas, definí la licencia del proyecto y publicá manualmente cuando estés conforme. Este flujo no sobrescribe una Release ya existente. Si GitHub rechaza el paso de creación, verificá los permisos de Actions en el repositorio; el job de build sólo necesita lectura, y el de release tiene permiso de escritura de contenidos.
 
 ## Limitaciones y seguridad
 

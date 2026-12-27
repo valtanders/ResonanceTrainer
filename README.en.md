@@ -1,13 +1,16 @@
 # Resonance Trainer
 
+<img src="assets/resonance.png" alt="Original Resonance Trainer icon" width="72" />
+
 [Español](README.md) · **English**
 
 [![Rust](https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.7.1-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.8.0-64748b?style=flat-square)
 ![Languages](https://img.shields.io/badge/languages-ES%20%7C%20EN-5573B3?style=flat-square)
+[![Windows CI](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml)
 ![Status](https://img.shields.io/badge/status-pending%20validation-E8C176?style=flat-square)
 
 **Standalone desktop trainer for FINAL FANTASY RESONANCE (Steam).**
@@ -42,8 +45,18 @@ Customize your own local game's progression with independent experience, Gil and
 | Preferences | Automatically saves choices, language, hotkeys and window options. |
 | Auto reconnect | Detects a new process without automatically reactivating modifications. |
 | Global hotkeys | Configurable F1–F11, optional modifiers and independent registration status. |
+| About | Product information, compatibility and repository links. |
 | Languages | Spanish and English, switchable without restarting. |
 | Diagnostics | Read-only validation, verified-write counters and a local log. |
+
+### What's new in v0.8.0
+
+- Original gold-and-blue application icon embedded in the Windows executable, window/taskbar and About dialog.
+- Native Windows product and version information derived from the Cargo package version.
+- Bilingual About dialog with links to GitHub, releases and issue reporting.
+- Windows x64 CI: unit tests, release build, executable metadata verification, downloadable ZIP and SHA-256 checksum.
+- A matching version tag on a commit in `main` prepares a **draft** GitHub Release for manual review and publication.
+- Reward calculation, preferences, session authorization, reconnection and hotkeys remain unchanged from v0.7.1.
 
 ### What's new in v0.7.1
 
@@ -72,7 +85,7 @@ See the [changelog](CHANGELOG.md) (Spanish) for earlier releases.
 | Steam Build ID | 27109489 |
 | In-game version | 1.0.2.0 |
 | Process | `FFRS-Win64-Shipping.exe` |
-| Trainer | 0.7.1 — pending validation |
+| Trainer | 0.8.0 — pending validation |
 
 Compatible executable SHA-256:
 
@@ -104,7 +117,9 @@ Use the `develop` branch for new features under validation if available.
 Compilar.bat
 ```
 
-This runs the unit tests, builds for Windows x64 in release mode and copies the executable to the project root as `ResonanceTrainer.exe`. Do not run an older executable if the build fails.
+This runs the unit tests, builds for Windows x64 in release mode and copies the executable to the project root as `ResonanceTrainer.exe`. Do not run an older executable if the build fails. The Windows SDK must include `rc.exe` to embed the Windows resources.
+
+The first v0.8.0 build adds the build-only `winresource` dependency. Keep and commit the generated `Cargo.lock`; CI requires it and builds with `--locked`.
 
 Manual build:
 
@@ -117,6 +132,18 @@ cargo build --release --target x86_64-pc-windows-msvc
 Manual build output: `target\x86_64-pc-windows-msvc\release\resonance-trainer.exe`.
 
 Internet access is needed to download dependencies on the first build, not to use the trainer. If access to the game's process fails, run both programs at the same privilege level. Do not disable system protections.
+
+### GitHub downloads
+
+After a validated release is published, the Windows x64 ZIP contains the standalone EXE, both README files and changelog. Rust is not required to run the executable. Check [Releases](https://github.com/valtanders/ResonanceTrainer/releases).
+
+Compare the SHA-256 hash of the downloaded ZIP with its entry in `SHA256SUMS.txt`:
+
+```powershell
+Get-FileHash .\ResonanceTrainer-v0.8.0-windows-x64.zip -Algorithm SHA256
+```
+
+A checksum is not a digital signature or proof of origin on its own. The executable is not Authenticode-signed.
 
 ## Usage
 
@@ -176,6 +203,8 @@ Hotkeys also work while minimized. F11 verifies the window state and requests fo
 
 ## Settings and diagnostics
 
+The **About** dialog shows the version and compatible build. Repository links open in the browser only when clicked; the dialog does not send data or change the game.
+
 Select Español or English using **Language**. Language changes preserve the current session, selections and authorization. The UI translates the current stored notices and states; the underlying log stays in Spanish, and native OS error details may remain in the OS language.
 
 Local files:
@@ -200,11 +229,16 @@ Diagnostics displays the combat class, base rewards per enemy, the original MRP 
 | eframe / egui 0.31.1 | Native desktop UI, Glow renderer |
 | windows-sys 0.59 | Windows APIs |
 | sha2 0.10 | Executable verification |
+| winresource 0.1.34 | Build-time native PE metadata and icon |
+| GitHub Actions | CI, packaging and draft releases |
 | Cargo | Dependencies, tests and build |
 
 ```text
 ResonanceTrainer/
 ├── Cargo.toml
+├── build.rs           # Native Windows resources
+├── assets/            # Original PNG, ICO and RGBA icon
+├── .github/workflows/windows.yml
 ├── Compilar.bat
 ├── README.md
 ├── README.en.md
@@ -213,6 +247,7 @@ ResonanceTrainer/
 └── src/
     ├── main.rs          # UI and lifecycle
     ├── i18n.rs          # Language selection and translation catalog
+    ├── branding.rs      # Product icon, links and About dialog
     ├── theme.rs         # Visual components
     ├── session.rs       # Worker and commands
     ├── session_view.rs  # Report freshness and consent
@@ -251,11 +286,25 @@ Unit tests cover calculations, signatures, bounds, conflicts, presets, preferenc
 | v0.6.0 | Hotkeys verified except F11 restore |
 | v0.6.1 | All tests passed on user's Windows PC |
 | v0.7.0 | Functional tests passed on user’s Windows PC; visual defect reported in status indicators |
-| v0.7.1 | Windows compilation and visual regression pending |
+| v0.7.1 | All tests passed on user’s Windows PC |
+| v0.8.0 | Windows compilation and CI validation pending |
 
-See [PRUEBAS.md](PRUEBAS.md) (Spanish) for the full regression plan. For this release, verify that status dots are filled circles, not missing-glyph squares, in both layouts and languages. Check connection, normal/pending/armed channels, and hotkey availability. Recheck language switching, F6–F11 and reconnection.
+See [PRUEBAS.md](PRUEBAS.md) (Spanish) for the full regression plan. For this release, check the original icon, native file properties, About dialog in both languages and the GitHub Actions package. Recheck language switching, status dots, F6–F11 and reconnection.
 
 Use `develop` for integration; promote to `main` only after successful testing. Keep compiled binaries, `target/` and local configuration out of commits.
+
+### CI and draft releases
+
+The [Windows workflow](.github/workflows/windows.yml) runs on pushes to `develop` and `main`, pull requests targeting those branches, and manual runs. It runs tests and release builds using the committed lockfile, verifies the EXE metadata and uploads a Windows package and SHA-256 checksum (14-day artifact retention, subject to repository settings).
+
+Build locally, commit the generated lockfile, push to `develop`, and wait for CI to pass. After local validation, merge to `main` and push it. Create and push the tag matching Cargo:
+
+```cmd
+git tag -a v0.8.0 -m "Resonance Trainer v0.8.0"
+git push origin v0.8.0
+```
+
+The tag must match the Cargo version and point to a commit in `main`. After successful CI, a draft release with the ZIP and checksum is created. Review its assets and notes, decide on a project license and publish it manually. An existing release is never intentionally overwritten. If GitHub rejects creation, check repository Actions permissions.
 
 ## Limitations and safety
 
