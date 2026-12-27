@@ -6,7 +6,7 @@
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.7.0-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.7.1-64748b?style=flat-square)
 ![Idiomas](https://img.shields.io/badge/idiomas-ES%20%7C%20EN-5573B3?style=flat-square)
 ![Estado](https://img.shields.io/badge/estado-en%20validaci%C3%B3n-E8C176?style=flat-square)
 
@@ -43,6 +43,12 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 | **Idiomas** | Español e inglés, seleccionables sin reiniciar. |
 | **Reconexión automática** | Detecta un nuevo proceso sin reactivar modificaciones automáticamente. |
 | **Diagnóstico** | Lecturas de validación, contador de escrituras y registro local de eventos. |
+
+### Novedades de la v0.7.1
+
+- Los indicadores de estado se dibujan como círculos sólidos con egui, sin depender de glifos de la fuente.
+- Conserva el color, el texto y significado de cada estado, en español e inglés.
+- Corrección exclusivamente visual; no cambia el motor de recompensas, la autorización, las preferencias, la reconexión ni los atajos de la v0.7.0.
 
 ### Novedades de la v0.7.0
 
@@ -99,7 +105,7 @@ Consultá el [historial de cambios](CHANGELOG.md) para conocer las versiones ant
 | Steam Build ID | `27109489` |
 | Versión del menú del juego | `1.0.2.0` |
 | Proceso | `FFRS-Win64-Shipping.exe` |
-| Trainer | `0.7.0` — en validación |
+| Trainer | `0.7.1` — en validación |
 
 <details>
 <summary>Huella SHA-256 compatible</summary>
@@ -298,7 +304,8 @@ El proyecto incluye pruebas unitarias de firmas, desplazamientos RIP, cálculo s
 | v0.5.1: compilación, regresión y nueva instrumentación | Validado por el usuario en Windows |
 | v0.6.0: registro global, configuración y regresión | Validado por el usuario, excepto restauración de F11 |
 | v0.6.1: corrección de restauración F11 | Validado por el usuario en Windows |
-| v0.7.0: idiomas y persistencia | Pendiente de compilación y prueba en Windows |
+| v0.7.0: idiomas y persistencia | Todas las pruebas funcionales confirmadas por el usuario; defecto visual en indicadores |
+| v0.7.1: indicadores de estado | Pendiente de compilación y prueba visual en Windows |
 
 Seguí el [plan de pruebas](PRUEBAS.md) antes de promover una nueva versión a estable.
 

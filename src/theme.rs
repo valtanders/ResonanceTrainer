@@ -61,5 +61,45 @@ pub fn muted(ui:&mut egui::Ui,text:impl Into<String>){
     ui.label(egui::RichText::new(text.into()).color(MUTED).size(11.5));
 }
 pub fn status(ui:&mut egui::Ui,text:impl Into<String>,color:Color32){
-    ui.label(egui::RichText::new(format!("● {}",text.into())).color(color).strong().size(12.0));
+    // Dibujo nativo: no depende de que la fuente contenga un glifo de círculo.
+    // Mantener una fila compacta, incluso dentro de un panel horizontal.
+    let size=egui::vec2(ui.available_width().max(0.0),14.0);
+    ui.allocate_ui_with_layout(size,egui::Layout::left_to_right(egui::Align::Center),|ui|{
+        ui.spacing_mut().item_spacing.x=4.0;
+        let (rect,_)=ui.allocate_exact_size(egui::vec2(8.0,12.0),egui::Sense::hover());
+        ui.painter().circle_filled(rect.center(),3.0_f32,color);
+        ui.label(egui::RichText::new(text.into()).color(color).strong().size(12.0));
+    });
+}
+
+#[cfg(test)]
+mod tests{
+    use super::*;
+
+    #[test]
+    fn status_paints_native_circles_in_each_state_color(){
+        let ctx=egui::Context::default();
+        install(&ctx);
+        let input=egui::RawInput{
+            screen_rect:Some(egui::Rect::from_min_size(egui::Pos2::ZERO,egui::vec2(480.0,320.0))),
+            ..Default::default()
+        };
+        let output=ctx.run(input,|ctx|{
+            egui::CentralPanel::default().show(ctx,|ui|{
+                status(ui,"Juego verificado",GREEN);
+                status(ui,"Normal ×1",MUTED);
+                status(ui,"Pending ×5",AMBER);
+                ui.horizontal_wrapped(|ui|{
+                    ui.label("Atajos globales");
+                    status(ui,"6/6 disponibles",CYAN);
+                });
+            });
+        });
+        for color in [GREEN,MUTED,AMBER,CYAN]{
+            assert!(output.shapes.iter().any(|clipped|matches!(
+                &clipped.shape,
+                egui::epaint::Shape::Circle(circle) if circle.fill==color&&circle.radius==3.0_f32
+            )),"No se dibujó el indicador de estado: {color:?}");
+        }
+    }
 }

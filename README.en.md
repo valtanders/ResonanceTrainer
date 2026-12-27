@@ -6,7 +6,7 @@
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.7.0-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.7.1-64748b?style=flat-square)
 ![Languages](https://img.shields.io/badge/languages-ES%20%7C%20EN-5573B3?style=flat-square)
 ![Status](https://img.shields.io/badge/status-pending%20validation-E8C176?style=flat-square)
 
@@ -45,6 +45,12 @@ Customize your own local game's progression with independent experience, Gil and
 | Languages | Spanish and English, switchable without restarting. |
 | Diagnostics | Read-only validation, verified-write counters and a local log. |
 
+### What's new in v0.7.1
+
+- Status dots are now solid circles painted directly by egui, independent of font glyph availability.
+- Status colors, labels and meanings remain the same in Spanish and English.
+- Visual-only correction; the v0.7.0 reward engine, authorization, settings, reconnection and hotkeys remain unchanged.
+
 ### What's new in v0.7.0
 
 - Live language selection next to the window title.
@@ -66,7 +72,7 @@ See the [changelog](CHANGELOG.md) (Spanish) for earlier releases.
 | Steam Build ID | 27109489 |
 | In-game version | 1.0.2.0 |
 | Process | `FFRS-Win64-Shipping.exe` |
-| Trainer | 0.7.0 — pending validation |
+| Trainer | 0.7.1 — pending validation |
 
 Compatible executable SHA-256:
 
@@ -244,9 +250,10 @@ Unit tests cover calculations, signatures, bounds, conflicts, presets, preferenc
 | v0.5.1 | Regression tests passed on user's Windows PC |
 | v0.6.0 | Hotkeys verified except F11 restore |
 | v0.6.1 | All tests passed on user's Windows PC |
-| v0.7.0 | Windows compilation and regression pending |
+| v0.7.0 | Functional tests passed on user’s Windows PC; visual defect reported in status indicators |
+| v0.7.1 | Windows compilation and visual regression pending |
 
-See [PRUEBAS.md](PRUEBAS.md) (Spanish) for the full regression plan. For this release, check language switching and persistence in both layouts, confirm no new reward write requests are triggered by switching languages, recheck F6–F11, and verify reconnection starts with ×1.
+See [PRUEBAS.md](PRUEBAS.md) (Spanish) for the full regression plan. For this release, verify that status dots are filled circles, not missing-glyph squares, in both layouts and languages. Check connection, normal/pending/armed channels, and hotkey availability. Recheck language switching, F6–F11 and reconnection.
 
 Use `develop` for integration; promote to `main` only after successful testing. Keep compiled binaries, `target/` and local configuration out of commits.
 
