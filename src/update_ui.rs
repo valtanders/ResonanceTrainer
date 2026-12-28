@@ -10,6 +10,7 @@ pub struct UpdateChecker {
     task: Option<(Arc<AtomicBool>,thread::JoinHandle<()>)>,
 }
 impl UpdateChecker {
+    pub fn is_pending(&self)->bool{self.pending.is_some()}
     pub fn start(&mut self){
         if self.pending.is_some(){return;}
         let (tx,rx)=mpsc::channel();

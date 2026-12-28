@@ -1,5 +1,48 @@
 # Historial de versiones
 
+## 1.0.0 — primera versión estable (candidata a publicación)
+
+- Bloqueo de una instancia por directorio de datos; se libera al cerrar o terminar el proceso, sin borrar instance.lock.
+- Aplicar desde interfaz o atajo: se vuelve a validar sesión, consentimiento, vigencia del reporte y plazo de 2 segundos al consumir la solicitud. No se requiere habilitar atajos para el botón.
+- Si el reporte vuelve tras una pausa superior a 8 segundos, se exige confirmar nuevamente antes de una nueva aplicación. Un worker no disponible invalida la conexión visible y bloquea nuevas solicitudes.
+- Preferencias limitadas a 64 KiB; no se sobrescriben archivos ilegibles, demasiado grandes o con UTF-8 inválido. Se omiten escrituras idénticas; los formatos anteriores siguen siendo compatibles.
+- Menor frecuencia de refresco de interfaz desconectada e inactiva (500 ms frente a 150 ms); sin modificar el sondeo de recompensas. No se ha medido el ahorro de CPU.
+- Bloqueo de instancia mediante la biblioteca estándar de Rust (API disponible desde 1.89). Compilar con Rust estable actualizado; las dependencias pueden requerir una versión superior.
+- Apertura del registro mediante la ruta explícita del Bloc de notas del sistema.
+- Empaquetador comprueba que las notas coincidan con Cargo y que cada paquete vendorizado tenga su archivo de checksums. Pruebas de regresión adicionales.
+- Documentación de seguridad, revisión técnica, notas bilingües y versión de producto actualizadas.
+- Sin cambios en firmas, perfil de build, escrituras de memoria, cálculo de recompensas, formatos de perfiles e historial ni comportamiento de reconexión.
+
+### Validación y control de calidad
+
+La versión 1.0.0 completó satisfactoriamente el plan de
+pruebas funcionales y de regresión en Windows x64.
+
+| Categoría | Superadas | Total | Estado |
+| :--- | :---: | :---: | :---: |
+| Compilación e identidad | 4 | 4 | ✅ |
+| Robustez y seguridad | 6 | 6 | ✅ |
+| Regresión funcional | 9 | 9 | ✅ |
+| Actualizaciones y cierre | 3 | 3 | ✅ |
+| **Total** | **22** | **22** | **100%** |
+
+**Resultados adicionales:**
+
+- Compilación sin errores ni nuevos warnings.
+- Todas las pruebas unitarias Rust superadas.
+- 7/7 pruebas automatizadas del empaquetador superadas.
+- Compatibilidad con preferencias, perfiles e historial anteriores.
+- Protección de archivos de configuración verificada.
+- Sin regresiones funcionales detectadas.
+
+**Estado:** Validación local completada.
+Pendiente de validación final mediante GitHub Actions.
+
+> La comparación contra una release estable pública se
+> verificará cuando exista una accesible públicamente.
+
+Consultar [PRUEBAS.md](PRUEBAS.md) para el plan de validación.
+
 ## 0.9.2 — corrección de comprobación de versiones
 
 - HTTP 404 se presenta como Release estable no accesible públicamente, con enlace a Releases en el navegador. No se confunde con una falla de conexión.
@@ -9,7 +52,7 @@
 - Versión de producto, versión de archivo, notas de Release y documentación sincronizadas con Cargo.
 - Sin cambios en recompensas, historial, perfiles, atajos, autorización, reconexión ni empaquetador.
 
-Pendiente de compilación Windows, CI y pruebas de regresión. La comprobación real de una Release estable pública queda pendiente mientras el repositorio sea privado o sólo tenga pre-releases.
+El usuario confirmó 14/14 pruebas locales, incluido HTTP 404, error sin conexión, compilación sin nuevos warnings y regresión. Publicación de pre-release confirmada; la comparación con una Release estable pública sigue condicionada a su disponibilidad.
 
 ## 0.9.1 — integración y diagnóstico
 

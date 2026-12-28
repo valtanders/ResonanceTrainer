@@ -4,7 +4,7 @@ use crate::history::{EndReason, History, SessionStart};
 use std::{sync::mpsc::{Sender,Receiver,RecvTimeoutError},time::{Duration,Instant}};
 
 pub enum Command{
-    Connect, Apply{session:u64,multipliers:Multipliers,hotkey_at:Option<Instant>}, Stop, Disconnect,
+    Connect, Apply{session:u64,multipliers:Multipliers,submitted_at:Instant,hotkey:bool}, Stop, Disconnect,
     HotkeyNotice(String),
     Reconnect(bool), Exit,
 }
@@ -160,13 +160,14 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool,shared:S
                 logger.record(&tx,&format!("INFO Atajo: {message}"));
                 let _=tx.send(Event::Notice(message));
             }
-            Ok(Command::Apply{session:requested_session,multipliers:m,hotkey_at})=>{
-                logger.record(&tx,&format!("INFO Aplicar recibido: sesión {requested_session}; sesión actual {session}; origen {}; EXP {}x Gil {}x PD {}x",if hotkey_at.is_some(){"atajo"}else{"interfaz"},m.exp,m.gil,m.mrp));
-                let hotkey_allowed=hotkey_at.map_or(true,|pressed|hotkey_state::lock(&shared)
-                    .authorize_queued_apply(requested_session,pressed,Instant::now()));
-                if !hotkey_allowed{
-                    logger.warning(&tx,"Solicitud de atajo vencida o sin autorización de la sesión actual.");
-                    let _=tx.send(Event::Notice("Atajo descartado: venció o cambió la autorización.".into()));
+            Ok(Command::Apply{session:requested_session,multipliers:m,submitted_at,hotkey})=>{
+                logger.record(&tx,&format!("INFO Aplicar recibido: sesión {requested_session}; sesión actual {session}; origen {}; EXP {}x Gil {}x PD {}x",if hotkey{"atajo"}else{"interfaz"},m.exp,m.gil,m.mrp));
+                // Recheck both sources at consumption, not just when queued.
+                let allowed=hotkey_state::lock(&shared)
+                    .authorize_queued_apply(requested_session,submitted_at,Instant::now(),hotkey);
+                if !allowed{
+                    logger.warning(&tx,"Solicitud vencida o sin autorización de la sesión actual.");
+                    let _=tx.send(Event::Notice("Solicitud descartada: venció o cambió la autorización. Volvé a pulsar Aplicar.".into()));
                 }else if requested_session!=session || !engine.as_ref().is_some_and(|e|e.alive()){
                     logger.warning(&tx,"Solicitud de aplicación descartada: sesión antigua o juego no disponible.");
                     let _=tx.send(Event::Notice("Solicitud descartada: cambió o se cerró la sesión del juego.".into()));

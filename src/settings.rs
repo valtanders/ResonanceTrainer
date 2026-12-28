@@ -1,9 +1,10 @@
 // Preferencias de interfaz. Nunca persiste una solicitud de escritura activa.
 use crate::{rewards::Multipliers,hotkey_config::HotkeyConfig,i18n::Language};
-use std::{fs,io::{self,Write},path::{Path,PathBuf},sync::atomic::{AtomicU64,Ordering}};
+use std::{fs,io::{self,Read,Write},path::{Path,PathBuf},sync::atomic::{AtomicU64,Ordering}};
 
 pub const PRESETS:[u32;6]=[2,5,10,25,50,100];
 static TEMP_SEQUENCE:AtomicU64=AtomicU64::new(0);
+const MAX_SETTINGS_BYTES:u64=64*1024;
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct Selection { pub enabled:bool, pub value:u32 }
@@ -79,18 +80,37 @@ pub fn app_dir()->Option<PathBuf>{std::env::var_os("APPDATA").map(|p|PathBuf::fr
 pub fn config_path()->Option<PathBuf>{app_dir().map(|p|p.join("settings.txt"))}
 pub fn load()->Result<Preferences,String>{
     let path=config_path().ok_or("No se encontró APPDATA")?;
-    match fs::read_to_string(path){
-        Ok(text)=>Ok(Preferences::parse(&text)),
-        Err(e) if e.kind()==io::ErrorKind::NotFound=>Ok(Preferences::default()),
-        Err(e)=>Err(format!("No se pudieron leer las preferencias: {e}")),
+    load_at(&path).map_err(|e|format!("No se pudieron leer las preferencias: {e}"))
+}
+// Read at most the limit plus one byte, even if the file grows while reading.
+// A missing file is a normal first launch; other failures are not.
+fn read_settings(path:&Path)->io::Result<Option<String>>{
+    let file=match fs::File::open(path){
+        Ok(file)=>file,
+        Err(e) if e.kind()==io::ErrorKind::NotFound=>return Ok(None),
+        Err(e)=>return Err(e),
+    };
+    let mut bytes=Vec::new();
+    file.take(MAX_SETTINGS_BYTES+1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64>MAX_SETTINGS_BYTES{
+        return Err(io::Error::new(io::ErrorKind::InvalidData,"settings.txt exceeds 64 KiB"));
     }
+    String::from_utf8(bytes).map(Some).map_err(|e|io::Error::new(io::ErrorKind::InvalidData,e))
+}
+fn load_at(path:&Path)->io::Result<Preferences>{
+    Ok(read_settings(path)?.map_or_else(Preferences::default,|text|Preferences::parse(&text)))
 }
 pub fn save(prefs:Preferences)->Result<(),String>{
     let path=config_path().ok_or("No se encontró APPDATA")?;
     save_at(&path,prefs).map_err(|e|format!("No se pudieron guardar las preferencias: {e}"))
 }
 fn save_at(path:&Path,prefs:Preferences)->io::Result<()>{
-    write_atomic(path,prefs.encode().as_bytes())
+    let encoded=prefs.encode();
+    // Do not replace an oversized, unreadable or non-UTF-8 file. All save
+    // callers (GUI, hotkeys and shutdown) use this same guarded path.
+    // Identical preferences need no rewrite or fsync.
+    if read_settings(path)?.as_deref()==Some(encoded.as_str()){return Ok(());}
+    write_atomic(path,encoded.as_bytes())
 }
 
 // Shared by settings and named profiles; never alter the previous file on a failed write.
@@ -168,6 +188,33 @@ mod tests {
         assert_eq!(p.multipliers(),Multipliers{exp:100,gil:1,mrp:100});
         p.preset(1);
         assert_eq!(p.multipliers(),Multipliers::default());
+    }
+    #[test] fn unreadable_encoding_and_oversized_preferences_are_preserved(){
+        let dir=std::env::temp_dir().join(format!("resonance-settings-invalid-{}-{}",std::process::id(),TEMP_SEQUENCE.fetch_add(1,Ordering::Relaxed)));
+        fs::create_dir(&dir).unwrap();
+        let path=dir.join("settings.txt");
+        assert_eq!(load_at(&path).unwrap(),Preferences::default());
+        for bytes in [vec![0xff,0xfe],vec![b'x';MAX_SETTINGS_BYTES as usize+1]]{
+            fs::write(&path,&bytes).unwrap();
+            assert!(load_at(&path).is_err());
+            assert!(save_at(&path,Preferences::default()).is_err());
+            assert_eq!(fs::read(&path).unwrap(),bytes);
+        }
+        // Recovery after explicitly moving the unreadable file away.
+        fs::rename(&path,dir.join("settings.backup")).unwrap();
+        save_at(&path,Preferences::default()).unwrap();
+        assert_eq!(load_at(&path).unwrap(),Preferences::default());
+        fs::remove_dir_all(dir).unwrap();
+    }
+    #[test] fn identical_preferences_skip_rewrite(){
+        let dir=std::env::temp_dir().join(format!("resonance-settings-unchanged-{}-{}",std::process::id(),TEMP_SEQUENCE.fetch_add(1,Ordering::Relaxed)));
+        let path=dir.join("settings.txt");
+        let prefs=Preferences::default();
+        save_at(&path,prefs).unwrap();
+        let original=fs::metadata(&path).unwrap().modified().unwrap();
+        save_at(&path,prefs).unwrap();
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(),original);
+        fs::remove_dir_all(dir).unwrap();
     }
     #[test] fn atomic_save_replaces_existing_preferences(){
         let dir=std::env::temp_dir().join(format!("resonance-settings-test-{}-{}",std::process::id(),TEMP_SEQUENCE.fetch_add(1,Ordering::Relaxed)));

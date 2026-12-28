@@ -240,6 +240,8 @@ const TEXTS: &[(&str, &str)] = &[
     ("No cambies dificultad ni uses otros trainers. Desactivá y desconectá antes de salir.", "Do not change difficulty or use other trainers. Disable and disconnect before exiting."),
     ("Abrí el juego y elegí Detectar.", "Open the game and select Detect."),
     ("El motor no está disponible. Reiniciá el trainer.", "The engine is unavailable. Restart the trainer."),
+    ("Motor no disponible", "Engine unavailable"),
+    ("Solicitud descartada: venció o cambió la autorización. Volvé a pulsar Aplicar.", "Request discarded: it expired or authorization changed. Press Apply again."),
     ("Guardando preferencias…", "Saving preferences…"),
     ("Preferencias guardadas automáticamente.", "Preferences saved automatically."),
     ("Desconexión solicitada; esperando confirmación del motor.", "Disconnect requested; awaiting engine confirmation."),
