@@ -15,7 +15,7 @@ jobs:
   build:
     name: Test and package Windows x64
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -32,6 +32,15 @@ jobs:
           rustup target add x86_64-pc-windows-msvc --toolchain stable
           if ($LASTEXITCODE -ne 0) { throw "Windows x64 target installation failed" }
 
+      - name: Set up Python for ZIP packaging
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Test packaging script
+        shell: pwsh
+        run: python -B -m unittest discover -s scripts -p "test_*.py"
+
       - name: Check version and tag
         id: version
         shell: pwsh
@@ -45,6 +54,14 @@ jobs:
           $package = $metadata.packages | Where-Object { $_.name -eq 'resonance-trainer' } | Select-Object -First 1
           if (-not $package) { throw "Resonance Trainer package not found" }
           $version = $package.version
+          if ($package.license -cne 'GPL-3.0-only' -or -not (Test-Path LICENSE)) {
+            throw "GPL-3.0-only package metadata and LICENSE are required."
+          }
+          if (-not (Test-Path RELEASE_NOTES.md)) { throw "Release notes are missing." }
+          $notesTitle = Get-Content RELEASE_NOTES.md -TotalCount 1
+          if ($notesTitle -cne "## Resonance Trainer v$version") {
+            throw "Update RELEASE_NOTES.md to the current Cargo version."
+          }
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
             if ($env:GITHUB_REF_NAME -cne "v$version") {
               throw "Tag must match Cargo version: expected v$version"
@@ -85,26 +102,50 @@ jobs:
           }
           $info | Format-List ProductName, ProductVersion, FileVersion, OriginalFilename
 
-      - name: Package executable and documentation
+      - name: Prepare corresponding source and vendored dependencies
         shell: pwsh
         env:
           PACKAGE_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          $name = "ResonanceTrainer-v${env:PACKAGE_VERSION}-windows-x64"
-          $stage = Join-Path $env:RUNNER_TEMP $name
-          New-Item -ItemType Directory -Path $stage -Force | Out-Null
-          New-Item -ItemType Directory -Path dist -Force | Out-Null
-          Copy-Item 'target/x86_64-pc-windows-msvc/release/resonance-trainer.exe' (Join-Path $stage 'ResonanceTrainer.exe')
-          Copy-Item -Path README.md,README.en.md,CHANGELOG.md -Destination $stage
-          $zip = Join-Path dist "$name.zip"
-          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
-          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          # Write LF explicitly so GNU sha256sum on the release runner reads the exact filename.
-          $checksum = Join-Path (Get-Location).Path 'dist/SHA256SUMS.txt'
-          [System.IO.File]::WriteAllText($checksum, "$hash  $name.zip`n", [System.Text.Encoding]::ASCII)
+          $sourceDir = Join-Path $env:RUNNER_TEMP "ResonanceTrainer-v${env:PACKAGE_VERSION}-source"
+          $gitZip = Join-Path $env:RUNNER_TEMP "ResonanceTrainer-v${env:PACKAGE_VERSION}-git.zip"
+          git archive --format=zip --output="$gitZip" HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Git source export failed" }
+          Expand-Archive -LiteralPath $gitZip -DestinationPath $sourceDir -Force
+          Push-Location $sourceDir
+          try {
+            $config = cargo +stable vendor --locked --versioned-dirs vendor
+            if ($LASTEXITCODE -ne 0) { throw "Cargo vendoring failed" }
+            New-Item -ItemType Directory -Path .cargo -Force | Out-Null
+            if (Test-Path .cargo/config.toml) { throw "Review existing Cargo configuration before merging vendoring settings." }
+            $configPath = Join-Path (Get-Location).Path '.cargo/config.toml'
+            [System.IO.File]::WriteAllLines($configPath, [string[]]$config, [System.Text.UTF8Encoding]::new($false))
+            # Verify offline resolution with a fresh Cargo home, not the cache from the build.
+            $previousCargoHome = $env:CARGO_HOME
+            $offlineHome = Join-Path $env:RUNNER_TEMP "resonance-offline-${env:PACKAGE_VERSION}"
+            New-Item -ItemType Directory -Path $offlineHome -Force | Out-Null
+            try {
+              $env:CARGO_HOME = $offlineHome
+              cargo +stable metadata --locked --offline --filter-platform x86_64-pc-windows-msvc --format-version 1 | Out-Null
+              if ($LASTEXITCODE -ne 0) { throw "Offline vendored source resolution failed" }
+            } finally {
+              $env:CARGO_HOME = $previousCargoHome
+            }
+          } finally {
+            Pop-Location
+          }
+          "RESONANCE_SOURCE_DIR=$sourceDir" >> $env:GITHUB_ENV
+
+      - name: Package executable and corresponding source
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python scripts/package_release.py --source-dir "$env:RESONANCE_SOURCE_DIR" --executable "target/x86_64-pc-windows-msvc/release/resonance-trainer.exe" --output dist --version "$env:PACKAGE_VERSION"
+          if ($LASTEXITCODE -ne 0) { throw "Release packaging failed" }
           Get-ChildItem dist
 
-      - name: Upload downloadable Windows package
+      - name: Upload downloadable Windows and source packages
         uses: actions/upload-artifact@v6
         with:
           name: ResonanceTrainer-v${{ steps.version.outputs.version }}-windows-x64
@@ -140,6 +181,7 @@ jobs:
           set -euo pipefail
           gh release create "$GITHUB_REF_NAME" \
             "dist/ResonanceTrainer-v${PACKAGE_VERSION}-windows-x64.zip" \
+            "dist/ResonanceTrainer-v${PACKAGE_VERSION}-source.zip" \
             "dist/SHA256SUMS.txt" \
-            --verify-tag --draft --generate-notes \
+            --verify-tag --draft --notes-file "dist/RELEASE_NOTES.md" \
             --title "Resonance Trainer $GITHUB_REF_NAME"

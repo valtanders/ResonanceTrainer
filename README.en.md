@@ -8,7 +8,8 @@
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.8.0-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.8.1-64748b?style=flat-square)
+[![License GPL v3](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](LICENSE)
 ![Languages](https://img.shields.io/badge/languages-ES%20%7C%20EN-5573B3?style=flat-square)
 [![Windows CI](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml)
 ![Status](https://img.shields.io/badge/status-pending%20validation-E8C176?style=flat-square)
@@ -29,6 +30,7 @@ Customize your own local game's progression with independent experience, Gil and
 - [Architecture](#architecture)
 - [Testing and development](#testing-and-development)
 - [Limitations and safety](#limitations-and-safety)
+- [License and source code](#license-and-source-code)
 - [Credits](#credits)
 
 ## Features
@@ -48,6 +50,15 @@ Customize your own local game's progression with independent experience, Gil and
 | About | Product information, compatibility and repository links. |
 | Languages | Spanish and English, switchable without restarting. |
 | Diagnostics | Read-only validation, verified-write counters and a local log. |
+
+### What's new in v0.8.1
+
+- GNU GPL version 3 license, declared as `GPL-3.0-only` in Cargo and displayed in About.
+- License and upstream dependency license notices included in the Windows distribution.
+- Separate source ZIP containing the exact built commit, Cargo.lock, vendored dependencies, offline Cargo configuration and build scripts.
+- SHA-256 checksums for both ZIP files, tagged source links and bilingual release notes from `RELEASE_NOTES.md`.
+- SmartScreen guidance; the executable is still not Authenticode-signed.
+- No reward-engine, authorization, preference, reconnection or hotkey changes from v0.8.0.
 
 ### What's new in v0.8.0
 
@@ -85,7 +96,7 @@ See the [changelog](CHANGELOG.md) (Spanish) for earlier releases.
 | Steam Build ID | 27109489 |
 | In-game version | 1.0.2.0 |
 | Process | `FFRS-Win64-Shipping.exe` |
-| Trainer | 0.8.0 — pending validation |
+| Trainer | 0.8.1 — pending validation |
 
 Compatible executable SHA-256:
 
@@ -135,15 +146,40 @@ Internet access is needed to download dependencies on the first build, not to us
 
 ### GitHub downloads
 
-After a validated release is published, the Windows x64 ZIP contains the standalone EXE, both README files and changelog. Rust is not required to run the executable. Check [Releases](https://github.com/valtanders/ResonanceTrainer/releases).
+After a validated release is published, choose the matching files from [Releases](https://github.com/valtanders/ResonanceTrainer/releases):
+
+| File | Contents |
+| :--- | :--- |
+| `ResonanceTrainer-v0.8.1-windows-x64.zip` | Standalone EXE, both READMEs, changelog, LICENSE, release notes, SOURCE.txt and dependency license notices. |
+| `ResonanceTrainer-v0.8.1-source.zip` | Source at the exact built commit, Cargo.lock, scripts, LICENSE, vendor and offline Cargo configuration. |
+| `SHA256SUMS.txt` | SHA-256 checksums for both ZIPs. |
+
+Rust is not required to run the executable.
 
 Compare the SHA-256 hash of the downloaded ZIP with its entry in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\ResonanceTrainer-v0.8.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v0.8.1-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v0.8.1-source.zip -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
 ```
 
-A checksum is not a digital signature or proof of origin on its own. The executable is not Authenticode-signed.
+Compare each named entry. Do not run a file if its checksum does not match or its source cannot be verified. A checksum confirms integrity relative to its reference; it is not a digital signature or proof of origin on its own.
+
+#### Microsoft Defender SmartScreen
+
+The executable is not Authenticode-signed. SmartScreen may display an unknown-publisher warning for downloads without established reputation. This is not a guarantee of safety or a definitive malware finding. Download only from the official repository, verify checksums and scan with Windows protections. If in doubt, review and build the source yourself. Do not disable SmartScreen, Defender or other protections. See [Microsoft's documentation](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation).
+
+#### Offline source build
+
+Extract the complete source ZIP. With stable Rust, the Windows x64 target and Windows SDK/MSVC already installed, run:
+
+```cmd
+cargo test --locked --offline --target x86_64-pc-windows-msvc
+cargo build --locked --offline --release --target x86_64-pc-windows-msvc
+```
+
+The supplied `.cargo/config.toml` points to the vendored dependencies. Preserve those directories. First-time installation of the Rust toolchain or SDK is separate and may require Internet access.
 
 ## Usage
 
@@ -203,7 +239,7 @@ Hotkeys also work while minimized. F11 verifies the window state and requests fo
 
 ## Settings and diagnostics
 
-The **About** dialog shows the version and compatible build. Repository links open in the browser only when clicked; the dialog does not send data or change the game.
+The **About** dialog shows the version, license, compatible build and links to the tagged source and GitHub. Repository links open in the browser only when clicked; the dialog does not send data or change the game.
 
 Select Español or English using **Language**. Language changes preserve the current session, selections and authorization. The UI translates the current stored notices and states; the underlying log stays in Spanish, and native OS error details may remain in the OS language.
 
@@ -239,6 +275,9 @@ ResonanceTrainer/
 ├── build.rs           # Native Windows resources
 ├── assets/            # Original PNG, ICO and RGBA icon
 ├── .github/workflows/windows.yml
+├── scripts/            # Packaging and distribution tests
+├── LICENSE
+├── RELEASE_NOTES.md
 ├── Compilar.bat
 ├── README.md
 ├── README.en.md
@@ -287,24 +326,25 @@ Unit tests cover calculations, signatures, bounds, conflicts, presets, preferenc
 | v0.6.1 | All tests passed on user's Windows PC |
 | v0.7.0 | Functional tests passed on user’s Windows PC; visual defect reported in status indicators |
 | v0.7.1 | All tests passed on user’s Windows PC |
-| v0.8.0 | Windows compilation and CI validation pending |
+| v0.8.0 | Local regression, CI and draft release confirmed by user |
+| v0.8.1 | Windows compilation and CI validation pending |
 
-See [PRUEBAS.md](PRUEBAS.md) (Spanish) for the full regression plan. For this release, check the original icon, native file properties, About dialog in both languages and the GitHub Actions package. Recheck language switching, status dots, F6–F11 and reconnection.
+See [PRUEBAS.md](PRUEBAS.md) (Spanish) for the full regression plan. For this release, check the license and source links in About, both packages, third-party notices, offline source build and draft release notes. Recheck language switching, status dots, F6–F11 and reconnection.
 
 Use `develop` for integration; promote to `main` only after successful testing. Keep compiled binaries, `target/` and local configuration out of commits.
 
 ### CI and draft releases
 
-The [Windows workflow](.github/workflows/windows.yml) runs on pushes to `develop` and `main`, pull requests targeting those branches, and manual runs. It runs tests and release builds using the committed lockfile, verifies the EXE metadata and uploads a Windows package and SHA-256 checksum (14-day artifact retention, subject to repository settings).
+The [Windows workflow](.github/workflows/windows.yml) runs on pushes to `develop` and `main`, pull requests targeting those branches, and manual runs. It runs Rust and packaging tests, builds with the committed lockfile, verifies executable metadata, exports the exact commit, vendors the locked dependencies and checks offline dependency resolution. The Windows and source ZIPs, SHA-256 checksums and release notes are uploaded (14-day artifact retention, subject to repository settings).
 
 Build locally, commit the generated lockfile, push to `develop`, and wait for CI to pass. After local validation, merge to `main` and push it. Create and push the tag matching Cargo:
 
 ```cmd
-git tag -a v0.8.0 -m "Resonance Trainer v0.8.0"
-git push origin v0.8.0
+git tag -a v0.8.1 -m "Resonance Trainer v0.8.1"
+git push origin v0.8.1
 ```
 
-The tag must match the Cargo version and point to a commit in `main`. After successful CI, a draft release with the ZIP and checksum is created. Review its assets and notes, decide on a project license and publish it manually. An existing release is never intentionally overwritten. If GitHub rejects creation, check repository Actions permissions.
+The tag must match the Cargo version and point to a commit in `main`. After successful CI, a draft release is created with both ZIPs, their checksums and the description from RELEASE_NOTES.md. Review the assets, source, third-party notices and release notes before publishing manually. Update RELEASE_NOTES.md along with Cargo.toml for future versions. An existing release is never intentionally overwritten. If GitHub rejects creation, check repository Actions permissions.
 
 ## Limitations and safety
 
@@ -317,10 +357,20 @@ The tag must match the Cargo version and point to a commit in `main`. After succ
 - Restoration is attempted on disabling, disconnecting and normal shutdown. An unconfirmed restoration requires restarting the game. Forced termination does not guarantee restoration. Restarting clears memory modifications but **does not reverse rewards already obtained**.
 - Compatibility with future Steam builds is not guaranteed.
 
+## License and source code
+
+The project is distributed under the [GNU General Public License, version 3](LICENSE), SPDX identifier `GPL-3.0-only`. Distribution packages include LICENSE and dependency license notices. Third-party components retain their respective licenses.
+
+- [Tagged v0.8.1 source](https://github.com/valtanders/ResonanceTrainer/tree/v0.8.1).
+- Download the corresponding-source ZIP alongside the Windows ZIP on the [v0.8.1 release page](https://github.com/valtanders/ResonanceTrainer/releases/tag/v0.8.1).
+- SOURCE.txt in the binary archive also points to the matching source package.
+
+No game files, artwork or music are distributed.
+
 ## Credits
 
 - Katzy: Cheat Engine table v1.36 for Steam 1.0.2.0 / build 27109489, used as a technical signature reference.
 - neoru-droid: `FinalFantasyResonance_EN_v1.1.CT`, a reference for Unreal Engine structures and reward sources.
 - [Rust](https://www.rust-lang.org/), [egui](https://github.com/emilk/egui) and dependencies.
 
-Independent Rust implementation. Reference tables, their scripts and the game binaries are not redistributed. The project license remains to be chosen by its owner.
+Independent Rust implementation. Reference tables, their scripts and the game binaries are not redistributed.
