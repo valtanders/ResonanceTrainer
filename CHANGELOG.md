@@ -1,5 +1,16 @@
 # Historial de versiones
 
+## 0.9.0 — personalización avanzada
+
+- Hasta 32 perfiles nombrados en profiles.txt, con tres valores y casillas independientes; creación, carga, actualización/renombrado y eliminación confirmada.
+- Guardado atómico de perfiles y rechazo de datos inválidos sin sobrescribir archivos ilegibles.
+- Atajos F1–F11 y A–Z/0–9 con Ctrl o Alt obligatorio para letras/números; F6–F11 predeterminados, duplicados rechazados y registro por acción.
+- Borrador de atajos cancelable, visualización de teclas vigentes y traducciones ES/EN.
+- Se conservan las preferencias de v0.8.1, el motor, la autorización, la reconexión y el empaquetador con fechas ZIP normalizadas.
+- Pruebas unitarias de perfiles, persistencia, validación de teclas y localización.
+
+Pendiente de compilación Windows y pruebas funcionales del usuario.
+
 ## 0.8.1 — licenciamiento y distribución transparente
 
 - Licencia GPL-3.0-only en Cargo, README y Acerca de; se conserva el archivo LICENSE del repositorio.
@@ -11,7 +22,7 @@
 - Guía de SmartScreen y enlaces al código fuente correspondiente. No se incorpora firma Authenticode.
 - Motor, preferencias, autorización, reconexión y atajos sin cambios.
 
-Pendiente de compilación en Windows y validación real del workflow.
+El usuario confirmó compilación, pruebas, pipeline corregido y publicación de v0.8.1.
 
 ## 0.8.0 — identidad y distribución profesional
 

@@ -90,14 +90,19 @@ pub fn save(prefs:Preferences)->Result<(),String>{
     save_at(&path,prefs).map_err(|e|format!("No se pudieron guardar las preferencias: {e}"))
 }
 fn save_at(path:&Path,prefs:Preferences)->io::Result<()>{
+    write_atomic(path,prefs.encode().as_bytes())
+}
+
+// Shared by settings and named profiles; never alter the previous file on a failed write.
+pub(crate) fn write_atomic(path:&Path,contents:&[u8])->io::Result<()>{
     let parent=path.parent().ok_or_else(||io::Error::new(io::ErrorKind::InvalidInput,"Ruta inválida"))?;
     fs::create_dir_all(parent)?;
     let serial=TEMP_SEQUENCE.fetch_add(1,Ordering::Relaxed);
-    let temp=parent.join(format!("settings.{}.{}.tmp",std::process::id(),serial));
+    let temp=parent.join(format!("resonance.{}.{}.tmp",std::process::id(),serial));
     // Crea un archivo nuevo; si falla la escritura, no se toca el anterior.
     let mut file=fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
     let result=(||{
-        file.write_all(prefs.encode().as_bytes())?;
+        file.write_all(contents)?;
         file.sync_all()?;
         // Cerrar antes de renombrar en Windows.
         drop(file);
@@ -132,6 +137,14 @@ mod tests {
         let p=Preferences::parse("5 1\n8 0\n10 1\nlanguage=en\n");
         assert_eq!(p.language,Language::English);
         assert_eq!(Preferences::parse(&p.encode()),p);
+    }
+    #[test] fn extended_hotkeys_keep_legacy_settings_format(){
+        let mut prefs=Preferences::default();
+        prefs.hotkeys.enabled=true;
+        prefs.hotkeys.bindings[0]=crate::hotkey_config::Binding{key:b'E',modifiers:2};
+        prefs.hotkeys.bindings[1]=crate::hotkey_config::Binding{key:b'5',modifiers:1};
+        prefs.selection[2]=Selection::new(30,false);
+        assert_eq!(Preferences::parse(&prefs.encode()),prefs);
     }
     #[test] fn malformed_settings_are_safe(){
         let p=Preferences::parse("500 1\nwrong 1\n10 invalid\nauto_reconnect=bad\n");

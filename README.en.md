@@ -8,7 +8,7 @@
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.8.1-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.9.0-64748b?style=flat-square)
 [![License GPL v3](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](LICENSE)
 ![Languages](https://img.shields.io/badge/languages-ES%20%7C%20EN-5573B3?style=flat-square)
 [![Windows CI](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml)
@@ -25,6 +25,7 @@ Customize your own local game's progression with independent experience, Gil and
 - [Compatibility](#compatibility)
 - [Build and installation](#build-and-installation)
 - [Usage](#usage)
+- [Custom profiles](#custom-profiles)
 - [Global hotkeys](#global-hotkeys)
 - [Settings and diagnostics](#settings-and-diagnostics)
 - [Architecture](#architecture)
@@ -41,15 +42,25 @@ Customize your own local game's progression with independent experience, Gil and
 | Gil | Money multiplier from ×1 to ×100. |
 | MRP | Mastery modifier, subject to the game's coefficient limit. |
 | Presets | ×1, ×2, ×5, ×10, ×25, ×50 and ×100. |
+| Custom profiles | Up to 32 named sets with independent values and checkboxes. |
 | Compact view | Smaller window with vertically stacked controls. |
 | Always on top | Keeps the trainer above ordinary desktop windows. |
 | Channel status | Distinguishes selected, pending, armed and verified writes. |
 | Preferences | Automatically saves choices, language, hotkeys and window options. |
 | Auto reconnect | Detects a new process without automatically reactivating modifications. |
-| Global hotkeys | Configurable F1–F11, optional modifiers and independent registration status. |
+| Global hotkeys | Configurable F1–F11, A–Z and 0–9 with modifiers and independent registration status. |
 | About | Product information, compatibility and repository links. |
 | Languages | Spanish and English, switchable without restarting. |
 | Diagnostics | Read-only validation, verified-write counters and a local log. |
+
+### What's new in v0.9.0
+
+- Custom profiles: save, load, update (including renaming) and delete with confirmation.
+- Up to 32 named profiles, preserving each EXP, Gil and MRP value and checkbox. Loading only changes selection.
+- Separate `profiles.txt` storage, saved after each successful change; unreadable profile data is never overwritten.
+- Expanded shortcuts: F1–F11 plus letters and digits with Ctrl or Alt, retaining F6–F11 defaults.
+- Discard a hotkey draft and see the current assignments next to each action.
+- No changes to reward signatures, calculation, session authorization, reconnection or the corrected v0.8.1 packager.
 
 ### What's new in v0.8.1
 
@@ -96,7 +107,7 @@ See the [changelog](CHANGELOG.md) (Spanish) for earlier releases.
 | Steam Build ID | 27109489 |
 | In-game version | 1.0.2.0 |
 | Process | `FFRS-Win64-Shipping.exe` |
-| Trainer | 0.8.1 — pending validation |
+| Trainer | 0.9.0 — pending validation |
 
 Compatible executable SHA-256:
 
@@ -150,8 +161,8 @@ After a validated release is published, choose the matching files from [Releases
 
 | File | Contents |
 | :--- | :--- |
-| `ResonanceTrainer-v0.8.1-windows-x64.zip` | Standalone EXE, both READMEs, changelog, LICENSE, release notes, SOURCE.txt and dependency license notices. |
-| `ResonanceTrainer-v0.8.1-source.zip` | Source at the exact built commit, Cargo.lock, scripts, LICENSE, vendor and offline Cargo configuration. |
+| `ResonanceTrainer-v0.9.0-windows-x64.zip` | Standalone EXE, both READMEs, changelog, LICENSE, release notes, SOURCE.txt and dependency license notices. |
+| `ResonanceTrainer-v0.9.0-source.zip` | Source at the exact built commit, Cargo.lock, scripts, LICENSE, vendor and offline Cargo configuration. |
 | `SHA256SUMS.txt` | SHA-256 checksums for both ZIPs. |
 
 Rust is not required to run the executable.
@@ -159,8 +170,8 @@ Rust is not required to run the executable.
 Compare the SHA-256 hash of the downloaded ZIP with its entry in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\ResonanceTrainer-v0.8.1-windows-x64.zip -Algorithm SHA256
-Get-FileHash .\ResonanceTrainer-v0.8.1-source.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v0.9.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v0.9.0-source.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -186,7 +197,7 @@ The supplied `.cargo/config.toml` points to the vendored dependencies. Preserve 
 1. Start the game from Steam and load a test save.
 2. Open `ResonanceTrainer.exe` and press **Detect game**.
 3. Wait for **Game verified**.
-4. Select a preset or adjust EXP, Gil and MRP individually.
+4. Select a preset, load a custom profile, or adjust EXP, Gil and MRP individually.
 5. Confirm the save backup for this session and press **Apply / update**.
 6. Wait for each channel to become **Armed** as its source is validated. Complete a battle and check the actual rewards.
 7. Press **Disable all** and **Disconnect** before closing the game.
@@ -216,6 +227,17 @@ Equivalent battles recorded in v0.3.1 on the target build:
 
 Enemy composition, difficulty, bonuses and rounding affect results. These values do not certify later releases or higher factors.
 
+## Custom profiles
+
+Under **Battle rewards**, expand **Custom profiles**.
+
+1. Set the three multipliers and checkboxes, for example EXP ×5 enabled, Gil ×25 disabled and MRP ×2 enabled.
+2. Enter a name and choose **Save as new**. Names accept 1–32 characters, no control characters, and are case-insensitively unique.
+3. Choose a saved profile and click **Load profile**. Values and checkboxes are restored; the game remains unchanged until **Apply / update** or the configured apply shortcut.
+4. **Update values** saves the current selections in the chosen profile; **Rename profile** changes only its name, preserving saved values. To remove one, click **Delete profile** and confirm.
+
+Up to 32 profiles are supported. Each successful create, update or delete saves immediately; **Save now** still saves current preferences, not named profiles. Deletion does not change the current selection or armed rewards. Choosing a name does not load it automatically, and no profile is automatically activated on startup. `profiles.txt` is separate from `settings.txt`: a missing file starts with an empty list; an unreadable file blocks editing until fixed and reloaded. Use one trainer instance when editing profiles.
+
 ## Global hotkeys
 
 Enable Global hotkeys explicitly. Migration from versions before v0.6.0 keeps them disabled by default.
@@ -233,7 +255,7 @@ Enable Global hotkeys explicitly. Migration from versions before v0.6.0 keeps th
 
 F9 requires a verified connection, current session backup confirmation and a recent report. Restarting the game invalidates that authorization. Repeated keydown events are not processed while the key is held.
 
-Under Configure hotkeys, select F1–F11 with optional Ctrl, Alt and Shift modifiers. Duplicates are rejected and Windows registration conflicts are reported individually. Other registered hotkeys continue working. Save hotkey settings does not write to the game. Disable releases the global keys.
+Under Configure hotkeys, select F1–F11 with optional Ctrl, Alt and Shift modifiers, or A–Z and top-row 0–9 with Ctrl or Alt required (Shift optional). F12 and unmodified typing keys are excluded. Current assignments are shown beside each action. Discard changes cancels the draft; Reset hotkeys prepares F6–F11 and requires saving. Avoid global shortcuts used for editing or other applications, such as Ctrl+C and Ctrl+V. Duplicates are rejected and Windows registration conflicts are reported individually. Other registered hotkeys continue working. Save hotkey settings does not write to the game. Disable releases the global keys.
 
 Hotkeys also work while minimized. F11 verifies the window state and requests foreground separately; Windows may restrict focus. If foreground cannot be confirmed, retry F11 or select the taskbar icon. Global shortcuts can conflict with other programs. The trainer does not record unrelated keystrokes.
 
@@ -248,10 +270,12 @@ Local files:
 ```text
 %APPDATA%\ResonanceTrainer\
 ├── settings.txt
+├── profiles.txt
 ├── trainer.log
 └── trainer.previous.log
 ```
 
+- `profiles.txt`: named profiles, channel values and checkboxes. Saved only upon creating, updating or deleting a profile; no active requests or consent.
 - `settings.txt`: channel selections, hotkeys, window preferences and `language=es` or `language=en`. Saves automatically or with Save now. Never persists active write requests.
 - `trainer.log`: connection events, requests, warnings and errors; rotates at about 512 KiB with one previous copy. No save files or memory dumps are recorded.
 
@@ -290,6 +314,8 @@ ResonanceTrainer/
     ├── theme.rs         # Visual components
     ├── session.rs       # Worker and commands
     ├── session_view.rs  # Report freshness and consent
+    ├── saved_profiles.rs # Named profiles and storage
+    ├── profiles_ui.rs # Profile editor
     ├── hotkey_config.rs # Key settings and validation
     ├── hotkey_state.rs  # Shared preferences and authorization
     ├── hotkeys.rs       # Native global hotkeys
@@ -327,7 +353,8 @@ Unit tests cover calculations, signatures, bounds, conflicts, presets, preferenc
 | v0.7.0 | Functional tests passed on user’s Windows PC; visual defect reported in status indicators |
 | v0.7.1 | All tests passed on user’s Windows PC |
 | v0.8.0 | Local regression, CI and draft release confirmed by user |
-| v0.8.1 | Windows compilation and CI validation pending |
+| v0.8.1 | User confirmed tests and publication, including ZIP fix |
+| v0.9.0 | Windows compilation and CI validation pending |
 
 See [PRUEBAS.md](PRUEBAS.md) (Spanish) for the full regression plan. For this release, check the license and source links in About, both packages, third-party notices, offline source build and draft release notes. Recheck language switching, status dots, F6–F11 and reconnection.
 
@@ -340,8 +367,8 @@ The [Windows workflow](.github/workflows/windows.yml) runs on pushes to `develop
 Build locally, commit the generated lockfile, push to `develop`, and wait for CI to pass. After local validation, merge to `main` and push it. Create and push the tag matching Cargo:
 
 ```cmd
-git tag -a v0.8.1 -m "Resonance Trainer v0.8.1"
-git push origin v0.8.1
+git tag -a v0.9.0 -m "Resonance Trainer v0.9.0"
+git push origin v0.9.0
 ```
 
 The tag must match the Cargo version and point to a commit in `main`. After successful CI, a draft release is created with both ZIPs, their checksums and the description from RELEASE_NOTES.md. Review the assets, source, third-party notices and release notes before publishing manually. Update RELEASE_NOTES.md along with Cargo.toml for future versions. An existing release is never intentionally overwritten. If GitHub rejects creation, check repository Actions permissions.
@@ -361,8 +388,8 @@ The tag must match the Cargo version and point to a commit in `main`. After succ
 
 The project is distributed under the [GNU General Public License, version 3](LICENSE), SPDX identifier `GPL-3.0-only`. Distribution packages include LICENSE and dependency license notices. Third-party components retain their respective licenses.
 
-- [Tagged v0.8.1 source](https://github.com/valtanders/ResonanceTrainer/tree/v0.8.1).
-- Download the corresponding-source ZIP alongside the Windows ZIP on the [v0.8.1 release page](https://github.com/valtanders/ResonanceTrainer/releases/tag/v0.8.1).
+- [Tagged v0.9.0 source](https://github.com/valtanders/ResonanceTrainer/tree/v0.9.0).
+- Download the corresponding-source ZIP alongside the Windows ZIP on the [v0.9.0 release page](https://github.com/valtanders/ResonanceTrainer/releases/tag/v0.9.0).
 - SOURCE.txt in the binary archive also points to the matching source package.
 
 No game files, artwork or music are distributed.
