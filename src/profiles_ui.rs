@@ -3,7 +3,7 @@
 use crate::{
     i18n::{message, tr},
     saved_profiles::{ProfileBook, MAX_NAME_CHARS, MAX_PROFILES},
-    settings::Preferences,
+    settings::{self, Preferences},
     theme as t,
 };
 use eframe::egui;
@@ -16,6 +16,7 @@ pub struct ProfileEditor {
     load_failed: bool,
     notice: String,
     error: bool,
+    transfer_path: String,
 }
 
 impl ProfileEditor {
@@ -23,6 +24,7 @@ impl ProfileEditor {
         let mut editor = Self {
             book: ProfileBook::default(), selected: None, name: String::new(),
             confirm_delete: false, load_failed: false, notice: String::new(), error: false,
+            transfer_path: settings::app_dir().map(|p|p.join("profiles-export.txt").to_string_lossy().into_owned()).unwrap_or_default(),
         };
         editor.reload();
         editor
@@ -64,6 +66,33 @@ impl ProfileEditor {
                 self.feedback(Ok(()), success);
             }
             Err(e) => self.feedback(Err(e), ""),
+        }
+    }
+
+    fn transfer_path(&self) -> Result<std::path::PathBuf, String> {
+        let raw=self.transfer_path.trim();
+        let raw=raw.strip_prefix('"').and_then(|s|s.strip_suffix('"')).unwrap_or(raw);
+        let path = std::path::PathBuf::from(raw);
+        if !path.is_absolute() || self.transfer_path.chars().any(char::is_control) {
+            return Err("Ingresá una ruta absoluta válida.".into());
+        }
+        Ok(path)
+    }
+
+    fn export_profiles(&mut self) {
+        let result = self.transfer_path().and_then(|path| self.book.export_to(&path));
+        self.feedback(result, "Perfiles exportados correctamente.");
+    }
+
+    fn import_profiles(&mut self) {
+        let result = self.transfer_path().and_then(|path| self.book.import_from(&path));
+        match result {
+            Ok((_,0)) => self.feedback(Ok(()), "No hay perfiles nuevos para importar."),
+            Ok((candidate,count)) => {
+                let notice=format!("Perfiles importados: {count}. No se modifica la selección.");
+                self.commit(candidate,self.selected,&notice);
+            }
+            Err(e) => self.feedback(Err(e),""),
         }
     }
 
@@ -162,6 +191,18 @@ impl ProfileEditor {
                         if ui.button(tr(lang, "Cancelar")).clicked() { self.confirm_delete = false; }
                     });
                 }
+                egui::CollapsingHeader::new(tr(lang, "Importar / exportar perfiles"))
+                    .id_salt("profile_transfer")
+                    .show(ui,|ui|{
+                        ui.label(tr(lang, "Ruta absoluta del archivo:"));
+                        let width=ui.available_width();
+                        ui.add(egui::TextEdit::singleline(&mut self.transfer_path).desired_width(width));
+                        ui.horizontal_wrapped(|ui|{
+                            if ui.button(tr(lang,"Exportar perfiles")).clicked(){self.export_profiles();}
+                            if ui.button(tr(lang,"Importar perfiles")).clicked(){self.import_profiles();}
+                        });
+                        t::muted(ui,tr(lang,"Exportar crea un archivo nuevo. Importar combina perfiles sin reemplazar los existentes; un conflicto cancela la operación."));
+                    });
                 if !self.notice.is_empty() {
                     if self.error { ui.colored_label(t::AMBER, message(lang, &self.notice)); }
                     else { t::muted(ui, message(lang, &self.notice)); }

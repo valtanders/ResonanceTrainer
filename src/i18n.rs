@@ -98,6 +98,46 @@ fn render(template: &str, values: &[&str], depth: usize) -> Option<String> {
 }
 
 const TEXTS: &[(&str, &str)] = &[
+    ("No hay una versión estable accesible públicamente (HTTP 404).", "No publicly accessible stable release (HTTP 404)."),
+    ("El repositorio puede ser privado o contener sólo versiones preliminares. Revisá Releases en tu navegador.", "The repository may be private or only have pre-releases. Check Releases in your browser."),
+    ("Abrir Releases en el navegador", "Open Releases in browser"),
+    ("GitHub requiere autorización (HTTP 401).", "GitHub requires authorization (HTTP 401)."),
+    ("GitHub rechazó la consulta (HTTP 403). Puede ser un límite de la API o una restricción de acceso.", "GitHub rejected the request (HTTP 403). An API limit or access restriction may apply."),
+    ("Límite de consultas de GitHub alcanzado (HTTP 429). Reintentá más tarde.", "GitHub request limit reached (HTTP 429). Try again later."),
+    ("Historial de sesiones", "Session history"),
+    ("Cargando historial…", "Loading history…"),
+    ("El historial puede no estar guardado. Revisá el archivo local y reiniciá el trainer.", "History may not be saved. Check the local file and restart the trainer."),
+    ("Últimas 200 sesiones finalizadas. Incluye restauraciones; no mide batallas ni recompensas obtenidas.", "Last 200 completed sessions. Includes restoration writes; does not measure battles or earned rewards."),
+    ("Todavía no hay sesiones finalizadas registradas.", "No completed sessions recorded yet."),
+    ("Más recientes", "Newer"),
+    ("Más antiguas", "Older"),
+    ("Restauración incierta", "Uncertain restoration"),
+    ("Desconexión manual", "Manual disconnect"),
+    ("Juego cerrado", "Game closed"),
+    ("Error de sesión", "Session error"),
+    ("Trainer cerrado", "Trainer closed"),
+    ("Formato de historial desconocido.", "Unknown history format."),
+    ("El historial supera el tamaño permitido.", "History exceeds the allowed size."),
+    ("Importar / exportar perfiles", "Import / export profiles"),
+    ("Ruta absoluta del archivo:", "Absolute file path:"),
+    ("Exportar perfiles", "Export profiles"),
+    ("Importar perfiles", "Import profiles"),
+    ("Exportar crea un archivo nuevo. Importar combina perfiles sin reemplazar los existentes; un conflicto cancela la operación.", "Export creates a new file. Import merges profiles without replacing existing ones; a conflict cancels the operation."),
+    ("Ingresá una ruta absoluta válida.", "Enter a valid absolute path."),
+    ("Perfiles exportados correctamente.", "Profiles exported successfully."),
+    ("No hay perfiles nuevos para importar.", "No new profiles to import."),
+    ("Buscar actualizaciones", "Check for updates"),
+    ("Consultando GitHub…", "Checking GitHub…"),
+    ("Sólo consulta la Release pública de GitHub cuando lo solicitás; no descarga ni instala actualizaciones.", "Checks the public GitHub release only when requested; does not download or install updates."),
+    ("Versión local no válida.", "Invalid local version."),
+    ("GitHub devolvió una versión no reconocida.", "GitHub returned an unrecognized version."),
+    ("No se encontró Windows PowerShell.", "Windows PowerShell was not found."),
+    ("La consulta de versiones agotó el tiempo de espera.", "The update check timed out."),
+    ("No se pudo consultar GitHub. Revisá la conexión o reintentá más tarde.", "Could not reach GitHub. Check your connection or retry later."),
+    ("No se recibió una versión.", "No version was received."),
+    ("La consulta de versiones se interrumpió.", "The update check was interrupted."),
+    ("Copiar resumen de diagnóstico", "Copy diagnostic summary"),
+    ("Resumen de diagnóstico copiado.", "Diagnostic summary copied."),
     ("Perfiles personalizados", "Custom profiles"),
     ("No se sobrescribirá el archivo de perfiles. Revisalo antes de reintentar.", "The profile file will not be overwritten. Check it before retrying."),
     ("Reintentar lectura", "Retry loading"),
@@ -280,6 +320,23 @@ const TEXTS: &[(&str, &str)] = &[
 ];
 
 const TEMPLATES: &[(&str, &str)] = &[
+    ("GitHub no está disponible temporalmente (HTTP {}).", "GitHub is temporarily unavailable (HTTP {})."),
+    ("GitHub devolvió una respuesta HTTP {} no admitida.", "GitHub returned an unsupported HTTP {} response."),
+    ("La consulta de versiones finalizó con código {}.", "The update check exited with code {}."),
+    ("Sesiones finalizadas: {}", "Completed sessions: {}"),
+    ("Tiempo conectado: {}", "Connected time: {}"),
+    ("Escrituras totales: {}", "Total writes: {}"),
+    ("Sesiones con restauración incierta: {}", "Sessions with uncertain restoration: {}"),
+    ("Página {} de {}", "Page {} of {}"),
+    ("No se pudo leer el historial: {}", "Could not read history: {t}"),
+    ("No se pudo guardar el historial: {}", "Could not save history: {t}"),
+    ("Conflicto al importar el perfil: {}", "Conflicting profile on import: {}"),
+    ("No se pudieron exportar los perfiles: {}", "Could not export profiles: {t}"),
+    ("Perfiles importados: {}. No se modifica la selección.", "Imported profiles: {}. The current selection is unchanged."),
+    ("Nueva versión disponible: v{}", "New version available: v{}"),
+    ("No hay una versión estable más reciente (publicada: v{}).", "No newer stable version (published: v{})."),
+    ("No se pudo iniciar la consulta: {}", "Could not start the update check: {t}"),
+    ("No se pudo comprobar la versión: {}", "Could not check the version: {t}"),
     ("Perfil guardado: EXP ×{} · Gil ×{} · PD ×{}", "Saved profile: EXP ×{} · Gil ×{} · MRP ×{}"),
     ("No se pudieron leer los perfiles: {}", "Could not read profiles: {t}"),
     ("No se pudieron guardar los perfiles: {}", "Could not save profiles: {t}"),
@@ -362,6 +419,16 @@ mod tests {
         assert_eq!(message(Language::English, "Ctrl + E: Marcar / desmarcar EXP marcado (sólo selección; pulsá Aplicar para escribir)."), "Ctrl + E: EXP enabled (selection only; press Apply to write).");
         assert_eq!(message(Language::English, "Alt + Shift + 5: Aplicar bloqueado. Detectá el juego y confirmá la copia en esta sesión."), "Alt + Shift + 5: Apply blocked. Detect the game and confirm the backup for this session.");
         assert_eq!(message(Language::English, "Letras y números requieren Ctrl o Alt: Marcar / desmarcar PD"), "Letters and digits require Ctrl or Alt: Toggle MRP selection");
+    }
+    #[test]
+    fn history_transfer_and_update_messages_translate() {
+        assert_eq!(message(Language::English, "Sesiones finalizadas: 3"), "Completed sessions: 3");
+        assert_eq!(message(Language::English, "Conflict"), "Conflict");
+        assert_eq!(message(Language::English, "Conflicto al importar el perfil: Exploración"), "Conflicting profile on import: Exploración");
+        assert_eq!(message(Language::English, "No hay una versión estable accesible públicamente (HTTP 404)."), "No publicly accessible stable release (HTTP 404).");
+        assert_eq!(message(Language::English, "GitHub no está disponible temporalmente (HTTP 503)."), "GitHub is temporarily unavailable (HTTP 503).");
+        assert_eq!(message(Language::English, "Nueva versión disponible: v0.10.0"), "New version available: v0.10.0");
+        assert_eq!(message(Language::English, "No hay una versión estable más reciente (publicada: v0.9.0)."), "No newer stable version (published: v0.9.0).");
     }
     #[test]
     fn nested_errors_and_shortcuts() {

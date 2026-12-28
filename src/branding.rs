@@ -1,5 +1,5 @@
 //! Original product identity and About panel. No engine access or network request
-//! until the user explicitly follows one of the hyperlinks.
+//! until the user explicitly follows a link or requests a version check.
 use crate::{i18n::{tr,Language},profile,theme as t};
 use eframe::egui;
 
@@ -23,7 +23,7 @@ pub fn texture(ctx:&egui::Context)->egui::TextureHandle{
         egui::TextureOptions::LINEAR)
 }
 
-pub fn about(ctx:&egui::Context,lang:Language,open:&mut bool,icon:&egui::TextureHandle){
+pub fn about(ctx:&egui::Context,lang:Language,open:&mut bool,icon:&egui::TextureHandle,updates:&mut crate::update_ui::UpdateChecker){
     if !*open{return;}
     let mut close=false;
     egui::Window::new(tr(lang,"Acerca de"))
@@ -55,6 +55,8 @@ pub fn about(ctx:&egui::Context,lang:Language,open:&mut bool,icon:&egui::Texture
                 ui.hyperlink_to(LICENSE_ID,license_url());
             });
             ui.hyperlink_to(tr(lang,"Reportar un problema"),ISSUES);
+            ui.separator();
+            updates.show(ui,lang);
             ui.separator();
             if ui.button(tr(lang,"Cerrar")).clicked(){close=true;}
         });

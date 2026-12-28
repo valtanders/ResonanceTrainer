@@ -4,6 +4,10 @@ mod profile;
 mod rewards;
 mod settings;
 mod saved_profiles;
+mod history;
+mod updates;
+#[cfg(all(windows,target_pointer_width="64"))] mod history_ui;
+#[cfg(all(windows,target_pointer_width="64"))] mod update_ui;
 #[cfg(all(windows,target_pointer_width="64"))] mod profiles_ui;
 mod i18n;
 mod hotkey_config;
@@ -22,7 +26,7 @@ mod diagnostics;
 #[cfg(all(windows,target_pointer_width="64"))]
 mod gui {
     use super::{theme as t,engine::Report,profile,rewards::scale_rate,settings::{self,Preferences,Selection,PRESETS},diagnostics,session::{Command,Event,worker},session_view::SessionView,hotkey_config::{HotkeyConfig,ACTION_LABELS,MOD_NAMES},hotkey_state::{self,Registration,Shared},hotkeys::Service};
-    use super::{branding,profiles_ui::ProfileEditor,i18n::{Language,tr,message}};
+    use super::{branding,profiles_ui::ProfileEditor,history_ui::HistoryPanel,update_ui::UpdateChecker,i18n::{Language,tr,message}};
     use eframe::egui;
     use raw_window_handle::{HasWindowHandle,RawWindowHandle};
     use std::{sync::mpsc::{self,Sender,Receiver},thread,time::{Duration,Instant}};
@@ -40,6 +44,7 @@ mod gui {
         hotkey_error:String,
         about_open:bool,about_icon:egui::TextureHandle,
         profiles:ProfileEditor,
+        history:HistoryPanel,updates:UpdateChecker,
     }
     impl App{
         fn new(cc:&eframe::CreationContext<'_>,preferences:Preferences,save_status:String)->Self{
@@ -62,7 +67,7 @@ mod gui {
                 polling:false,session:SessionView::default(),dirty:false,last_change:Instant::now(),last_save_attempt:None,
                 save_status,log_error:String::new(),hotkey_state,hotkey_service,
                 hotkey_draft:preferences.hotkeys,hotkey_error,about_open:false,about_icon,
-                profiles:ProfileEditor::new()}
+                profiles:ProfileEditor::new(),history:HistoryPanel::default(),updates:UpdateChecker::default()}
         }
         fn command(&mut self,c:Command){
             if self.tx.send(c).is_err(){
@@ -85,6 +90,7 @@ mod gui {
                     Event::Search{polling,busy}=>{self.polling=polling;self.busy=busy;}
                     Event::Notice(s)=>{self.notice=s;}
                     Event::LogError(s)=>{self.log_error=s;}
+                    Event::History{history,error}=>self.history.receive(history,error),
                 }
             }
         }
@@ -347,7 +353,23 @@ mod gui {
                             Some(v)=>format!("Coeficiente MRP original: {v:.3}"),
                             None=>"Coeficiente MRP: aún no validado".to_owned()
                         }));
-                        if ui.button(tr(lang,"Abrir registro")).clicked(){self.open_log();}
+                        ui.horizontal_wrapped(|ui|{
+                            if ui.button(tr(lang,"Abrir registro")).clicked(){self.open_log();}
+                            if ui.button(tr(lang,"Copiar resumen de diagnóstico")).clicked(){
+                                let report=&self.report;
+                                let selected=self.preferences.multipliers();
+                                let fresh=self.session.fresh(Instant::now());
+                                let [exp,gil,mrp]=report.verified_writes;
+                                let summary=format!(
+                                    "Resonance Trainer v{} | Steam build {}\nconnected={} fresh={} session={}\nselected={}/{}/{} requested={}/{}/{} active={}/{}/{}\nwrites={} verified={exp}/{gil}/{mrp} restoration_uncertain={}\n",
+                                    env!("CARGO_PKG_VERSION"),profile::BUILD,report.connected,fresh,self.session.id,
+                                    selected.exp,selected.gil,selected.mrp,report.requested.exp,report.requested.gil,report.requested.mrp,
+                                    report.active.exp,report.active.gil,report.active.mrp,report.writes,report.restoration_uncertain
+                                );
+                                ui.ctx().copy_text(summary);
+                                self.notice="Resumen de diagnóstico copiado.".into();
+                            }
+                        });
                     });
             });
         }
@@ -401,6 +423,7 @@ mod gui {
             let before=self.preferences;
             self.preferences=shared.preferences;
             self.poll_events();
+            self.updates.poll();
             ctx.request_repaint_after(Duration::from_millis(150));
             // Acciones de seguridad fijas, independientes del desplazamiento del contenido.
             let apply_clicked=egui::TopBottomPanel::bottom("actions").resizable(false)
@@ -435,10 +458,12 @@ mod gui {
                     ui.add_space(4.0);
                     self.diagnostics_panel(ui);
                     ui.add_space(4.0);
+                    self.history.show(ui,self.preferences.language);
+                    ui.add_space(4.0);
                     self.hotkey_panel(ui,&mut shared);
                 });
             });
-            branding::about(ctx,self.preferences.language,&mut self.about_open,&self.about_icon);
+            branding::about(ctx,self.preferences.language,&mut self.about_open,&self.about_icon,&mut self.updates);
             // Captura la selección después de dibujar y procesar los controles.
             // Nunca reutiliza una solicitud de una sesión anterior.
             if apply_clicked&&self.session.can_apply(self.busy,Instant::now()){

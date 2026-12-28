@@ -8,7 +8,7 @@
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.9.0-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.9.2-64748b?style=flat-square)
 [![License GPL v3](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](LICENSE)
 ![Languages](https://img.shields.io/badge/languages-ES%20%7C%20EN-5573B3?style=flat-square)
 [![Windows CI](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml)
@@ -51,7 +51,25 @@ Customize your own local game's progression with independent experience, Gil and
 | Global hotkeys | Configurable F1–F11, A–Z and 0–9 with modifiers and independent registration status. |
 | About | Product information, compatibility and repository links. |
 | Languages | Spanish and English, switchable without restarting. |
-| Diagnostics | Read-only validation, verified-write counters and a local log. |
+| Diagnostics | Read-only validation, verified-write counters, copyable summary and local log. |
+| History | Up to 200 completed sessions with duration and writes. |
+| Updates | Manual public GitHub release check. |
+
+### What's new in v0.9.2
+
+- The manual update check distinguishes an inaccessible stable release (HTTP 404) from a network failure, and offers a link to Releases in the browser.
+- Handles HTTP 401/403/429, server errors and unexpected HTTP responses with localized messages.
+- No changes to the reward engine, history, profiles, hotkeys or reconnection. No automatic downloads, installation or GitHub credentials.
+- A publicly accessible stable release is required for a live version comparison.
+
+### What's new in v0.9.1
+
+- Local history of up to 200 completed sessions, including UTC date, duration, end reason, write counters and uncertain-restoration flag.
+- Aggregated statistics for retained sessions, not inferred battle results or earned rewards.
+- Profile import/export in the v0.9.0-compatible text format; merge without replacing existing profiles.
+- Manual HTTPS check of the latest stable release, with no automatic download or installation.
+- Copyable diagnostic summary without memory addresses, process IDs or save files.
+- Reward engine, selection, consent and reconnection preserved; telemetry only observes session endings.
 
 ### What's new in v0.9.0
 
@@ -107,7 +125,7 @@ See the [changelog](CHANGELOG.md) (Spanish) for earlier releases.
 | Steam Build ID | 27109489 |
 | In-game version | 1.0.2.0 |
 | Process | `FFRS-Win64-Shipping.exe` |
-| Trainer | 0.9.0 — pending validation |
+| Trainer | 0.9.2 — pending validation |
 
 Compatible executable SHA-256:
 
@@ -161,8 +179,8 @@ After a validated release is published, choose the matching files from [Releases
 
 | File | Contents |
 | :--- | :--- |
-| `ResonanceTrainer-v0.9.0-windows-x64.zip` | Standalone EXE, both READMEs, changelog, LICENSE, release notes, SOURCE.txt and dependency license notices. |
-| `ResonanceTrainer-v0.9.0-source.zip` | Source at the exact built commit, Cargo.lock, scripts, LICENSE, vendor and offline Cargo configuration. |
+| `ResonanceTrainer-v0.9.2-windows-x64.zip` | Standalone EXE, both READMEs, changelog, LICENSE, release notes, SOURCE.txt and dependency license notices. |
+| `ResonanceTrainer-v0.9.2-source.zip` | Source at the exact built commit, Cargo.lock, scripts, LICENSE, vendor and offline Cargo configuration. |
 | `SHA256SUMS.txt` | SHA-256 checksums for both ZIPs. |
 
 Rust is not required to run the executable.
@@ -170,8 +188,8 @@ Rust is not required to run the executable.
 Compare the SHA-256 hash of the downloaded ZIP with its entry in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\ResonanceTrainer-v0.9.0-windows-x64.zip -Algorithm SHA256
-Get-FileHash .\ResonanceTrainer-v0.9.0-source.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v0.9.2-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v0.9.2-source.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -238,6 +256,8 @@ Under **Battle rewards**, expand **Custom profiles**.
 
 Up to 32 profiles are supported. Each successful create, update or delete saves immediately; **Save now** still saves current preferences, not named profiles. Deletion does not change the current selection or armed rewards. Choosing a name does not load it automatically, and no profile is automatically activated on startup. `profiles.txt` is separate from `settings.txt`: a missing file starts with an empty list; an unreadable file blocks editing until fixed and reloaded. Use one trainer instance when editing profiles.
 
+Under **Import / export profiles**, enter an absolute path (the default is profiles-export.txt in the trainer folder). **Export profiles** creates a new file and refuses to overwrite an existing path. **Import profiles** merges entries: identical duplicates are skipped, but an existing name with different values, an invalid format or exceeding 32 profiles cancels the entire import. The current selection and consent are unchanged. Explorer copy-as-path with surrounding quotes is accepted.
+
 ## Global hotkeys
 
 Enable Global hotkeys explicitly. Migration from versions before v0.6.0 keeps them disabled by default.
@@ -261,7 +281,12 @@ Hotkeys also work while minimized. F11 verifies the window state and requests fo
 
 ## Settings and diagnostics
 
-The **About** dialog shows the version, license, compatible build and links to the tagged source and GitHub. Repository links open in the browser only when clicked; the dialog does not send data or change the game.
+In **About**, **Check for updates** only contacts the public GitHub release endpoint when clicked, using the Windows PowerShell system component, HTTPS, no profiles or credentials, and an approximately 22-second timeout without blocking the interface. It only compares stable version numbers and offers the Releases link; it never downloads or installs updates. Network failures leave the trainer usable. HTTP 404 means no stable release is publicly accessible: the repository may be private or only have pre-releases. The dialog offers a Releases link in the browser, where users can use their own signed-in session. No GitHub tokens are requested or stored. Live version comparison requires a publicly accessible stable release. HTTP 401, 403, 429, server errors and other HTTP failures are reported separately from a transport failure.
+
+**Session history** shows the last 200 completed validated connections, with pagination and aggregate counts. A new verified reconnection is a new session; Disable all does not end the session. Counts include restoration writes and are not battle or earned-reward totals. **Copy diagnostic summary** copies technical state without PID, addresses or save data.
+
+
+The **About** dialog shows the version, license, compatible build and links to the tagged source and GitHub. Repository links open in the browser only when clicked; the dialog does not transmit gameplay data or change the game.
 
 Select Español or English using **Language**. Language changes preserve the current session, selections and authorization. The UI translates the current stored notices and states; the underlying log stays in Spanish, and native OS error details may remain in the OS language.
 
@@ -271,11 +296,13 @@ Local files:
 %APPDATA%\ResonanceTrainer\
 ├── settings.txt
 ├── profiles.txt
+├── session-history.txt
 ├── trainer.log
 └── trainer.previous.log
 ```
 
-- `profiles.txt`: named profiles, channel values and checkboxes. Saved only upon creating, updating or deleting a profile; no active requests or consent.
+- `session-history.txt`: up to 200 validated and completed connections, with UTC start time, duration, end reason and write counters. Saved by the worker at session end (including a normal trainer exit); forced termination may not be recorded. Unreadable history is not overwritten. No battle or earned reward totals.
+- `profiles.txt`: named profiles, channel values and checkboxes. Saved upon creating, updating, renaming, deleting or importing profiles; no active requests or consent.
 - `settings.txt`: channel selections, hotkeys, window preferences and `language=es` or `language=en`. Saves automatically or with Save now. Never persists active write requests.
 - `trainer.log`: connection events, requests, warnings and errors; rotates at about 512 KiB with one previous copy. No save files or memory dumps are recorded.
 
@@ -314,6 +341,10 @@ ResonanceTrainer/
     ├── theme.rs         # Visual components
     ├── session.rs       # Worker and commands
     ├── session_view.rs  # Report freshness and consent
+    ├── history.rs # Bounded history and statistics
+    ├── history_ui.rs # History presentation
+    ├── updates.rs # Manual version check
+    ├── update_ui.rs # Asynchronous check state
     ├── saved_profiles.rs # Named profiles and storage
     ├── profiles_ui.rs # Profile editor
     ├── hotkey_config.rs # Key settings and validation
@@ -354,7 +385,9 @@ Unit tests cover calculations, signatures, bounds, conflicts, presets, preferenc
 | v0.7.1 | All tests passed on user’s Windows PC |
 | v0.8.0 | Local regression, CI and draft release confirmed by user |
 | v0.8.1 | User confirmed tests and publication, including ZIP fix |
-| v0.9.0 | Windows compilation and CI validation pending |
+| v0.9.0 | User confirmed 18/18 functional tests and release publication |
+| v0.9.1 | 18/20 user checks passed; update check and offline test pending |
+| v0.9.2 | Windows compilation, CI and regression tests pending |
 
 See [PRUEBAS.md](PRUEBAS.md) (Spanish) for the full regression plan. For this release, check the license and source links in About, both packages, third-party notices, offline source build and draft release notes. Recheck language switching, status dots, F6–F11 and reconnection.
 
@@ -367,8 +400,8 @@ The [Windows workflow](.github/workflows/windows.yml) runs on pushes to `develop
 Build locally, commit the generated lockfile, push to `develop`, and wait for CI to pass. After local validation, merge to `main` and push it. Create and push the tag matching Cargo:
 
 ```cmd
-git tag -a v0.9.0 -m "Resonance Trainer v0.9.0"
-git push origin v0.9.0
+git tag -a v0.9.2 -m "Resonance Trainer v0.9.2"
+git push origin v0.9.2
 ```
 
 The tag must match the Cargo version and point to a commit in `main`. After successful CI, a draft release is created with both ZIPs, their checksums and the description from RELEASE_NOTES.md. Review the assets, source, third-party notices and release notes before publishing manually. Update RELEASE_NOTES.md along with Cargo.toml for future versions. An existing release is never intentionally overwritten. If GitHub rejects creation, check repository Actions permissions.
@@ -388,8 +421,8 @@ The tag must match the Cargo version and point to a commit in `main`. After succ
 
 The project is distributed under the [GNU General Public License, version 3](LICENSE), SPDX identifier `GPL-3.0-only`. Distribution packages include LICENSE and dependency license notices. Third-party components retain their respective licenses.
 
-- [Tagged v0.9.0 source](https://github.com/valtanders/ResonanceTrainer/tree/v0.9.0).
-- Download the corresponding-source ZIP alongside the Windows ZIP on the [v0.9.0 release page](https://github.com/valtanders/ResonanceTrainer/releases/tag/v0.9.0).
+- [Tagged v0.9.2 source](https://github.com/valtanders/ResonanceTrainer/tree/v0.9.2).
+- Download the corresponding-source ZIP alongside the Windows ZIP on the [v0.9.2 release page](https://github.com/valtanders/ResonanceTrainer/releases/tag/v0.9.2).
 - SOURCE.txt in the binary archive also points to the matching source package.
 
 No game files, artwork or music are distributed.

@@ -1,5 +1,6 @@
 // Worker de Windows: sólo este hilo posee el motor y sus punteros.
 use crate::{diagnostics,engine::{Engine,Report},reconnect::{Watch,Decision,MAX_ATTEMPTS},rewards::Multipliers,windows::Process,hotkey_state::{self,Shared}};
+use crate::history::{EndReason, History, SessionStart};
 use std::{sync::mpsc::{Sender,Receiver,RecvTimeoutError},time::{Duration,Instant}};
 
 pub enum Command{
@@ -9,7 +10,7 @@ pub enum Command{
 }
 pub enum Event{
     State{session:u64,report:Report}, Disconnected{session:u64,report:Report}, Search{polling:bool,busy:bool},
-    Notice(String), LogError(String),
+    Notice(String), LogError(String), History { history:History, error:String },
 }
 const PROBE_INTERVAL:Duration=Duration::from_secs(3);
 const SCAN_INTERVAL:Duration=Duration::from_millis(400);
@@ -59,6 +60,38 @@ impl Logger{
         if report.restoration_uncertain||!normal{self.warning(tx,&report.message);}
     }
 }
+// Observational session history. It never participates in authorization or
+// the reward engine and only stores final counters after e.stop().
+struct HistoryRecorder {
+    history: Option<History>,
+    active: Option<SessionStart>,
+}
+impl HistoryRecorder {
+    fn new(tx:&Sender<Event>)->Self{
+        match History::load(){
+            Ok(history)=>{
+                let _=tx.send(Event::History{history:history.clone(),error:String::new()});
+                Self{history:Some(history),active:None}
+            }
+            Err(error)=>{
+                let _=diagnostics::append(&format!("WARN {error}"));
+                let _=tx.send(Event::History{history:History::default(),error});
+                Self{history:None,active:None}
+            }
+        }
+    }
+    fn start(&mut self){self.active=Some(SessionStart::now());}
+    fn finish(&mut self,tx:&Sender<Event>,report:&Report,reason:EndReason){
+        let Some(start)=self.active.take() else{return;};
+        let Some(history)=self.history.as_mut() else{return;};
+        history.add(start.finish(reason,report.writes,report.verified_writes,report.restoration_uncertain));
+        // On a write failure the view keeps the in-memory records and warns.
+        // A later successful save in this run can persist them.
+        let error=history.save().err().unwrap_or_default();
+        if !error.is_empty(){let _=diagnostics::append(&format!("WARN {error}"));}
+        let _=tx.send(Event::History{history:history.clone(),error});
+    }
+}
 fn send_state(tx:&Sender<Event>,shared:&Shared,session:u64,report:Report){
     let mut state=hotkey_state::lock(shared);
     state.session.receive(session,report.connected,Instant::now());
@@ -106,6 +139,7 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool,shared:S
     let mut last_scan=Instant::now();
     let mut last_report=Instant::now();
     let mut logger=Logger::new();
+    let mut history=HistoryRecorder::new(&tx);
     logger.record(&tx,&format!("INFO Resonance Trainer v{} iniciado; las escrituras comienzan desactivadas",env!("CARGO_PKG_VERSION")));
     search_state(&tx,&shared,&watch,false);
     loop {
@@ -177,6 +211,7 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool,shared:S
                 }else{"Desconectado por el usuario; búsqueda cancelada."};
                 logger.record(&tx,&format!("INFO {message}"));
                 let report=reset_report(report,message.into());
+                let history_report=report.clone();
                 logger.snapshot(&tx,session,&report);
                 {
                     let mut state=hotkey_state::lock(&shared);
@@ -184,6 +219,7 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool,shared:S
                     let _=tx.send(Event::Disconnected{session,report});
                 }
                 search_state(&tx,&shared,&watch,false);
+                history.finish(&tx,&history_report,EndReason::Disconnect);
             }
             Err(RecvTimeoutError::Timeout)=>{}
         }
@@ -207,11 +243,13 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool,shared:S
                         "Juego cerrado. Esperando el nuevo proceso; multiplicadores desactivados.".into()
                     }else{"Juego cerrado; multiplicadores desactivados.".into()};
                     let report=reset_report(report,message);
+                    let history_report=report.clone();
                     logger.snapshot(&tx,session,&report);
                     send_state(&tx,&shared,session,report);
                     engine=None;
                     last_probe=Instant::now();
                     search_state(&tx,&shared,&watch,false);
+                    history.finish(&tx,&history_report,if alive{EndReason::Error}else{EndReason::GameClosed});
                 }
                 Ok(())=>{
                     if last_report.elapsed()>=REPORT_INTERVAL{
@@ -261,6 +299,7 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool,shared:S
                                     logger.snapshot(&tx,session,&report);
                                     send_state(&tx,&shared,session,report);
                                     let _=tx.send(Event::Notice("Conectado. Confirmá el guardado de prueba para activar multiplicadores.".into()));
+                                    history.start();
                                     engine=Some(e);
                                     last_scan=Instant::now();last_report=Instant::now();
                                 }
@@ -279,7 +318,9 @@ pub fn worker(rx:Receiver<Command>,tx:Sender<Event>,auto_reconnect:bool,shared:S
         }
     }
     if let Some(mut e)=engine.take(){
-        e.stop();let r=e.report();logger.check_report(&tx,&r);
+        e.stop();let r=e.report();
+        history.finish(&tx,&r,EndReason::TrainerClosed);
+        logger.check_report(&tx,&r);
     }
     hotkey_state::lock(&shared).session.invalidate();
     logger.record(&tx,"INFO Trainer cerrado");
