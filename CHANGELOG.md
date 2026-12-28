@@ -35,8 +35,8 @@ pruebas funcionales y de regresión en Windows x64.
 - Protección de archivos de configuración verificada.
 - Sin regresiones funcionales detectadas.
 
-**Estado:** Validación local completada.
-Pendiente de validación final mediante GitHub Actions.
+**Estado:** Validación local y CI/CD completadas.
+Versión aprobada para su publicación estable.
 
 > La comparación contra una release estable pública se
 > verificará cuando exista una accesible públicamente.
