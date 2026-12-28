@@ -1,6 +1,7 @@
 """Packaging regression tests. Fixtures never contain actual game or trainer data."""
 
 import hashlib
+import os
 import tempfile
 import unittest
 import zipfile
@@ -71,6 +72,21 @@ class PackageReleaseTests(unittest.TestCase):
             digest, filename = line.split("  ", 1)
             self.assertEqual(digest, hashlib.sha256((self.out / filename).read_bytes()).hexdigest())
         self.assertEqual((self.out / "RELEASE_NOTES.md").read_bytes(), (self.source / "RELEASE_NOTES.md").read_bytes())
+
+    def test_old_vendored_timestamps_are_normalized(self):
+        legacy = self.crate / "legacy.txt"
+        original = b"legacy vendored file"
+        legacy.write_bytes(original)
+        # A date safely before 1980, including in any runner time zone.
+        os.utime(legacy, (86400, 86400))
+        before = legacy.stat().st_mtime_ns
+        package(self.source, self.exe, self.out, "0.8.1")
+        with zipfile.ZipFile(self.out / "ResonanceTrainer-v0.8.1-source.zip") as z:
+            entry = "vendor/fixture-1.0.0/legacy.txt"
+            self.assertEqual(z.getinfo(entry).date_time, (1980, 1, 1, 0, 0, 0))
+            self.assertEqual(z.read(entry), original)
+            self.assertIsNone(z.testzip())
+        self.assertEqual(legacy.stat().st_mtime_ns, before)
 
     def test_missing_project_license_rejected(self):
         (self.source / "LICENSE").unlink()

@@ -76,7 +76,12 @@ def copy_notices(source: Path, destination: Path) -> None:
 def archive_tree(root: Path, archive: Path) -> None:
     # pathlib includes .cargo/config.toml and vendored .cargo-checksum.json.
     # Do not follow symbolic links to files outside the staged export.
-    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+    # Vendored files can have timestamps outside ZIP's supported 1980–2107
+    # range. Clamp only the ZIP metadata without modifying staged files.
+    with zipfile.ZipFile(
+        archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6,
+        strict_timestamps=False,
+    ) as z:
         for path in sorted(root.rglob("*")):
             if path.is_symlink():
                 raise ValueError(f"Unexpected symlink in stage: {path}")

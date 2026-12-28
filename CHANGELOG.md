@@ -7,6 +7,7 @@
 - Exportación del commit y Cargo.lock, vendorización de dependencias y verificación de resolución offline; ZIP de fuentes independiente.
 - SHA-256 de ambos ZIP y Release en borrador con notas bilingües desde RELEASE_NOTES.md.
 - Pruebas automatizadas del empaquetador (archivos requeridos, avisos, checksums y archivos ocultos).
+- Normalización de fechas ZIP fuera del rango válido (incluidas dependencias anteriores a 1980), sin modificar sus archivos originales; prueba de regresión.
 - Guía de SmartScreen y enlaces al código fuente correspondiente. No se incorpora firma Authenticode.
 - Motor, preferencias, autorización, reconexión y atajos sin cambios.
 
