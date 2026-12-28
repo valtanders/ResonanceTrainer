@@ -15,7 +15,7 @@ impl SessionView{
     // se espera la confirmación de una desconexión manual.
     pub fn receive(&mut self,id:u64,connected:bool,now:Instant)->bool{
         if id<self.id || self.disconnecting{return false;}
-        if id!=self.id || !connected || !self.connected{self.accepted=false;}
+        if id!=self.id || !connected || !self.fresh(now){self.accepted=false;}
         self.id=id;
         self.connected=connected;
         self.last_report=Some(now);
@@ -34,6 +34,7 @@ impl SessionView{
     pub fn invalidate(&mut self){
         self.accepted=false;
         self.last_report=None;
+        self.connected=false;
         self.disconnecting=false;
     }
     pub fn fresh(&self,now:Instant)->bool{
@@ -74,6 +75,20 @@ mod tests{
         assert!(!v.disconnecting);
         assert!(v.receive(2,true,now));
         assert!(!v.accepted);
+    }
+    #[test] fn resumed_report_after_stall_requires_new_consent(){
+        let now=Instant::now();
+        let mut v=SessionView::default();
+        v.receive(1,true,now);
+        v.accepted=true;
+        let later=now+MAX_REPORT_AGE+Duration::from_millis(1);
+        assert!(v.receive(1,true,later));
+        assert!(v.fresh(later));
+        assert!(!v.accepted);
+        v.accepted=true;
+        v.invalidate();
+        assert!(!v.can_apply(false,later));
+        assert!(!v.fresh(later));
     }
     #[test] fn stale_report_cannot_authorize_apply(){
         let now=Instant::now();

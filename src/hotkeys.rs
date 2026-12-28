@@ -137,7 +137,7 @@ fn run(shared:Shared,tx:Sender<Command>,ctx:egui::Context,hwnd:Option<isize>,sto
                         notify(&tx,&ctx,format!("{key}: solicitud vencida; volvé a pulsar la tecla."));
                     }else if let Some((session,multipliers))=request{
                         let pressed=now.checked_sub(age).unwrap_or(now);
-                        let _=tx.send(Command::Apply{session,multipliers,hotkey_at:Some(pressed)});
+                        let _=tx.send(Command::Apply{session,multipliers,submitted_at:pressed,hotkey:true});
                         ctx.request_repaint();
                     }else{
                         notify(&tx,&ctx,format!("{key}: Aplicar bloqueado. Detectá el juego y confirmá la copia en esta sesión."));

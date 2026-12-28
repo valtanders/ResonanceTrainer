@@ -8,17 +8,17 @@
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.9.2-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.0.0-64748b?style=flat-square)
 [![License GPL v3](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](LICENSE)
 ![Languages](https://img.shields.io/badge/languages-ES%20%7C%20EN-5573B3?style=flat-square)
 [![Windows CI](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml)
-![Status](https://img.shields.io/badge/status-pending%20validation-E8C176?style=flat-square)
+![Status](https://img.shields.io/badge/status-stable-2EA043?style=flat-square)
 
 **Standalone desktop trainer for FINAL FANTASY RESONANCE (Steam).**
 
 Customize your own local game's progression with independent experience, Gil and mastery point multipliers. Written in Rust for Windows x64. No DLL injection, Cheat Engine dependency or modification to the installed game executable.
 
-> Independent experimental project, not affiliated with Square Enix or Valve.
+> Independent project, not affiliated with Square Enix or Valve.
 > Back up your save and use only in your own local game.
 
 - [Features](#features)
@@ -54,6 +54,17 @@ Customize your own local game's progression with independent experience, Gil and
 | Diagnostics | Read-only validation, verified-write counters, copyable summary and local log. |
 | History | Up to 200 completed sessions with duration and writes. |
 | Updates | Manual public GitHub release check. |
+
+### What's new in v1.0.0
+
+- Exclusive instance lock for the same application data directory, released by the OS upon exit.
+- Apply button and hotkey requests are revalidated when consumed; expired or no longer authorized requests are rejected.
+- A recovered stale report requires fresh consent; a stopped worker is shown as unavailable.
+- Bounded preference reads, preservation of unreadable/oversized/non-UTF-8 settings, and no redundant identical writes.
+- Reduced idle UI refresh frequency; unchanged battle polling and reward engine.
+- Stricter package checks, expanded tests and [security guidance](SECURITY.md).
+
+This version is a stable release candidate until local regression tests and CI pass. The existing Steam build restriction still applies.
 
 ### What's new in v0.9.2
 
@@ -125,7 +136,7 @@ See the [changelog](CHANGELOG.md) (Spanish) for earlier releases.
 | Steam Build ID | 27109489 |
 | In-game version | 1.0.2.0 |
 | Process | `FFRS-Win64-Shipping.exe` |
-| Trainer | 0.9.2 — pending validation |
+| Trainer | 1.0.0 — stable candidate, pending validation |
 
 Compatible executable SHA-256:
 
@@ -140,7 +151,7 @@ The trainer checks the executable hash and build signatures before connecting. O
 ### Requirements
 
 - Windows x64.
-- [Stable Rust / rustup](https://rustup.rs/).
+- [Current stable Rust / rustup](https://rustup.rs/). The instance-lock API requires Rust 1.89 or later; dependencies may require a newer release.
 - [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the Desktop development with C++ workload and Windows SDK.
 - Git if working with the repository.
 
@@ -179,8 +190,8 @@ After a validated release is published, choose the matching files from [Releases
 
 | File | Contents |
 | :--- | :--- |
-| `ResonanceTrainer-v0.9.2-windows-x64.zip` | Standalone EXE, both READMEs, changelog, LICENSE, release notes, SOURCE.txt and dependency license notices. |
-| `ResonanceTrainer-v0.9.2-source.zip` | Source at the exact built commit, Cargo.lock, scripts, LICENSE, vendor and offline Cargo configuration. |
+| `ResonanceTrainer-v1.0.0-windows-x64.zip` | Standalone EXE, both READMEs, changelog, LICENSE, SECURITY, release notes, SOURCE.txt and dependency license notices. |
+| `ResonanceTrainer-v1.0.0-source.zip` | Source at the exact built commit, Cargo.lock, scripts, LICENSE, vendor and offline Cargo configuration. |
 | `SHA256SUMS.txt` | SHA-256 checksums for both ZIPs. |
 
 Rust is not required to run the executable.
@@ -188,8 +199,8 @@ Rust is not required to run the executable.
 Compare the SHA-256 hash of the downloaded ZIP with its entry in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\ResonanceTrainer-v0.9.2-windows-x64.zip -Algorithm SHA256
-Get-FileHash .\ResonanceTrainer-v0.9.2-source.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v1.0.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v1.0.0-source.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -254,7 +265,7 @@ Under **Battle rewards**, expand **Custom profiles**.
 3. Choose a saved profile and click **Load profile**. Values and checkboxes are restored; the game remains unchanged until **Apply / update** or the configured apply shortcut.
 4. **Update values** saves the current selections in the chosen profile; **Rename profile** changes only its name, preserving saved values. To remove one, click **Delete profile** and confirm.
 
-Up to 32 profiles are supported. Each successful create, update or delete saves immediately; **Save now** still saves current preferences, not named profiles. Deletion does not change the current selection or armed rewards. Choosing a name does not load it automatically, and no profile is automatically activated on startup. `profiles.txt` is separate from `settings.txt`: a missing file starts with an empty list; an unreadable file blocks editing until fixed and reloaded. Use one trainer instance when editing profiles.
+Up to 32 profiles are supported. Each successful create, update or delete saves immediately; **Save now** still saves current preferences, not named profiles. Deletion does not change the current selection or armed rewards. Choosing a name does not load it automatically, and no profile is automatically activated on startup. `profiles.txt` is separate from `settings.txt`: a missing file starts with an empty list; an unreadable file blocks editing until fixed and reloaded. Version 1.0.0 prevents a second compatible instance using the same data directory. Do not run older trainers or other reward tools simultaneously.
 
 Under **Import / export profiles**, enter an absolute path (the default is profiles-export.txt in the trainer folder). **Export profiles** creates a new file and refuses to overwrite an existing path. **Import profiles** merges entries: identical duplicates are skipped, but an existing name with different values, an invalid format or exceeding 32 profiles cancels the entire import. The current selection and consent are unchanged. Explorer copy-as-path with surrounding quotes is accepted.
 
@@ -294,6 +305,7 @@ Local files:
 
 ```text
 %APPDATA%\ResonanceTrainer\
+├── instance.lock
 ├── settings.txt
 ├── profiles.txt
 ├── session-history.txt
@@ -303,7 +315,8 @@ Local files:
 
 - `session-history.txt`: up to 200 validated and completed connections, with UTC start time, duration, end reason and write counters. Saved by the worker at session end (including a normal trainer exit); forced termination may not be recorded. Unreadable history is not overwritten. No battle or earned reward totals.
 - `profiles.txt`: named profiles, channel values and checkboxes. Saved upon creating, updating, renaming, deleting or importing profiles; no active requests or consent.
-- `settings.txt`: channel selections, hotkeys, window preferences and `language=es` or `language=en`. Saves automatically or with Save now. Never persists active write requests.
+- `instance.lock`: retained OS lock file; its existence after shutdown is normal. Do not delete it while running.
+- `settings.txt`: channel selections, hotkeys, window preferences and `language=es` or `language=en`. Saves automatically or with Save now; never persists active write requests. Reads are limited to 64 KiB. If the file cannot be read or decoded, move a backup aside with the trainer closed before recreating it. Legacy text parsing still uses safe defaults for unrecognized fields.
 - `trainer.log`: connection events, requests, warnings and errors; rotates at about 512 KiB with one previous copy. No save files or memory dumps are recorded.
 
 Diagnostics displays the combat class, base rewards per enemy, the original MRP coefficient and verified-write counters. Counters include restoration writes and do not certify final battle rewards.
@@ -387,7 +400,8 @@ Unit tests cover calculations, signatures, bounds, conflicts, presets, preferenc
 | v0.8.1 | User confirmed tests and publication, including ZIP fix |
 | v0.9.0 | User confirmed 18/18 functional tests and release publication |
 | v0.9.1 | 18/20 user checks passed; update check and offline test pending |
-| v0.9.2 | Windows compilation, CI and regression tests pending |
+| v0.9.2 | 14/14 local user checks passed; pre-release published |
+| v1.0.0 | Stable candidate; Windows regression and CI pending |
 
 See [PRUEBAS.md](PRUEBAS.md) (Spanish) for the full regression plan. For this release, check the license and source links in About, both packages, third-party notices, offline source build and draft release notes. Recheck language switching, status dots, F6–F11 and reconnection.
 
@@ -400,13 +414,15 @@ The [Windows workflow](.github/workflows/windows.yml) runs on pushes to `develop
 Build locally, commit the generated lockfile, push to `develop`, and wait for CI to pass. After local validation, merge to `main` and push it. Create and push the tag matching Cargo:
 
 ```cmd
-git tag -a v0.9.2 -m "Resonance Trainer v0.9.2"
-git push origin v0.9.2
+git tag -a v1.0.0 -m "Resonance Trainer v1.0.0"
+git push origin v1.0.0
 ```
 
-The tag must match the Cargo version and point to a commit in `main`. After successful CI, a draft release is created with both ZIPs, their checksums and the description from RELEASE_NOTES.md. Review the assets, source, third-party notices and release notes before publishing manually. Update RELEASE_NOTES.md along with Cargo.toml for future versions. An existing release is never intentionally overwritten. If GitHub rejects creation, check repository Actions permissions.
+The tag must match the Cargo version and point to a commit in `main`. After successful CI, a draft release is created with both ZIPs, their checksums and the description from RELEASE_NOTES.md. Review the assets, source, third-party notices and release notes before publishing manually. For v1.0.0 publish as a normal release, not a pre-release, only after validation. A live comparison can then be checked from v0.9.2 if the repository is public. Update RELEASE_NOTES.md along with Cargo.toml for future versions. An existing release is never intentionally overwritten. If GitHub rejects creation, check repository Actions permissions.
 
 ## Limitations and safety
+
+See [SECURITY.md](SECURITY.md) for local-use precautions and [REVIEW.md](REVIEW.md) for the release review.
 
 - The installed executable and save files are not edited directly.
 - EXP and Gil scale enemy base values; the game calculates the actual battle rewards.
@@ -421,8 +437,8 @@ The tag must match the Cargo version and point to a commit in `main`. After succ
 
 The project is distributed under the [GNU General Public License, version 3](LICENSE), SPDX identifier `GPL-3.0-only`. Distribution packages include LICENSE and dependency license notices. Third-party components retain their respective licenses.
 
-- [Tagged v0.9.2 source](https://github.com/valtanders/ResonanceTrainer/tree/v0.9.2).
-- Download the corresponding-source ZIP alongside the Windows ZIP on the [v0.9.2 release page](https://github.com/valtanders/ResonanceTrainer/releases/tag/v0.9.2).
+- [Tagged v1.0.0 source](https://github.com/valtanders/ResonanceTrainer/tree/v1.0.0).
+- Download the corresponding-source ZIP alongside the Windows ZIP on the [v1.0.0 release page](https://github.com/valtanders/ResonanceTrainer/releases/tag/v1.0.0).
 - SOURCE.txt in the binary archive also points to the matching source package.
 
 No game files, artwork or music are distributed.

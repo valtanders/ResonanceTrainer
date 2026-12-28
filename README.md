@@ -8,17 +8,17 @@
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.9.2-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.0.0-64748b?style=flat-square)
 [![Licencia GPL v3](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](LICENSE)
 ![Idiomas](https://img.shields.io/badge/idiomas-ES%20%7C%20EN-5573B3?style=flat-square)
 [![Windows CI](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml)
-![Estado](https://img.shields.io/badge/estado-en%20validaci%C3%B3n-E8C176?style=flat-square)
+![Estado](https://img.shields.io/badge/status-stable-2EA043?style=flat-square)
 
 **Trainer externo de escritorio para FINAL FANTASY RESONANCE (Steam).**
 
 Personalizá la progresión en tu partida mediante multiplicadores independientes de experiencia, dinero y puntos de destreza. Desarrollado en Rust para Windows x64, sin inyección de DLL, sin Cheat Engine como dependencia y sin modificaciones al ejecutable instalado.
 
-> Proyecto experimental e independiente, no afiliado a Square Enix ni a Valve.
+> Proyecto independiente, no afiliado a Square Enix ni a Valve.
 > Usá una copia de tu guardado y únicamente en tu propia partida local.
 
 - [Características](#características)
@@ -54,6 +54,17 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 | **Diagnóstico** | Lecturas de validación, contador de escrituras, resumen copiable y registro local. |
 | **Historial** | Hasta 200 sesiones finalizadas con tiempo y escrituras. |
 | **Actualizaciones** | Consulta manual de la Release pública de GitHub. |
+
+### Novedades de la v1.0.0
+
+- Bloqueo exclusivo de instancia para el mismo directorio de datos, liberado por el sistema al cerrar el proceso.
+- El botón Aplicar y los atajos vuelven a validar la autorización al consumir la solicitud; se descartan las vencidas.
+- Se requiere nuevo consentimiento si se recupera un reporte vencido; si el worker se detiene, se muestra estado no disponible.
+- Lectura acotada de preferencias, conservación de archivos ilegibles, demasiado grandes o con UTF-8 inválido, y omisión de escrituras idénticas.
+- Menor frecuencia de refresco de interfaz inactiva; sondeo del combate y motor de recompensas sin cambios.
+- Verificaciones de paquetes, pruebas adicionales y [guía de seguridad](SECURITY.md).
+
+Esta versión es candidata a estable hasta superar la regresión local y CI. Se mantiene la restricción de build de Steam.
 
 ### Novedades de la v0.9.2
 
@@ -159,7 +170,7 @@ Consultá el [historial de cambios](CHANGELOG.md) para conocer las versiones ant
 | Steam Build ID | `27109489` |
 | Versión del menú del juego | `1.0.2.0` |
 | Proceso | `FFRS-Win64-Shipping.exe` |
-| Trainer | `0.9.2` — en validación |
+| Trainer | `1.0.0` — candidata a estable, en validación |
 
 <details>
 <summary>Huella SHA-256 compatible</summary>
@@ -177,7 +188,7 @@ El motor identifica el archivo del proceso, verifica su SHA-256 y contrasta las 
 ### Requisitos
 
 - Windows x64.
-- [Rust estable / rustup](https://rustup.rs/).
+- [Rust estable actualizado / rustup](https://rustup.rs/). La API de bloqueo de instancia requiere Rust 1.89 o posterior; las dependencias pueden exigir una versión más reciente.
 - [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) con Desarrollo de escritorio con C++ y un SDK de Windows.
 - Git, si trabajás con el repositorio.
 
@@ -233,8 +244,8 @@ Tras validar y publicar una [Release](https://github.com/valtanders/ResonanceTra
 
 | Archivo | Contenido |
 | :--- | :--- |
-| `ResonanceTrainer-v0.9.2-windows-x64.zip` | Ejecutable independiente, README, CHANGELOG, LICENSE, notas de Release, SOURCE.txt y avisos de licencias de dependencias. |
-| `ResonanceTrainer-v0.9.2-source.zip` | Código del commit exacto, Cargo.lock, scripts, LICENSE, vendor y configuración Cargo sin conexión. |
+| `ResonanceTrainer-v1.0.0-windows-x64.zip` | Ejecutable independiente, README, CHANGELOG, LICENSE, SECURITY, notas de Release, SOURCE.txt y avisos de licencias de dependencias. |
+| `ResonanceTrainer-v1.0.0-source.zip` | Código del commit exacto, Cargo.lock, scripts, LICENSE, vendor y configuración Cargo sin conexión. |
 | `SHA256SUMS.txt` | Huellas SHA-256 de los dos ZIP. |
 
 El ejecutable no requiere Rust para funcionar. Verificá que el juego coincida con la build compatible.
@@ -242,8 +253,8 @@ El ejecutable no requiere Rust para funcionar. Verificá que el juego coincida c
 El archivo `SHA256SUMS.txt` acompaña al ZIP para comprobar su integridad. En PowerShell:
 
 ```powershell
-Get-FileHash .\ResonanceTrainer-v0.9.2-windows-x64.zip -Algorithm SHA256
-Get-FileHash .\ResonanceTrainer-v0.9.2-source.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v1.0.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v1.0.0-source.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -310,7 +321,7 @@ En **Recompensas de batalla**, expandí **Perfiles personalizados**.
 3. Seleccioná un perfil guardado y pulsá **Cargar perfil**. Se recuperan valores y casillas, pero el juego no se modifica hasta **Aplicar / actualizar** o el atajo de aplicación.
 4. **Actualizar valores** guarda la selección actual en el perfil elegido; **Renombrar perfil** cambia sólo su nombre, conservando los valores guardados. Para eliminar, pulsá **Eliminar perfil** y confirmá.
 
-Se conservan hasta 32 perfiles. El perfil se guarda de inmediato cuando la operación se completa; **Guardar ahora** sigue guardando las preferencias corrientes, no sobrescribe perfiles. Eliminar un perfil no modifica ni la selección actual ni las recompensas activas. El selector no carga perfiles automáticamente, ni se activa uno al reiniciar. El archivo `profiles.txt` es independiente de `settings.txt`: si no existe, la lista inicia vacía; si no se puede leer, se bloquea su edición hasta solucionar el problema y reintentar. Usá una sola instancia del trainer al editar perfiles.
+Se conservan hasta 32 perfiles. El perfil se guarda de inmediato cuando la operación se completa; **Guardar ahora** sigue guardando las preferencias corrientes, no sobrescribe perfiles. Eliminar un perfil no modifica ni la selección actual ni las recompensas activas. El selector no carga perfiles automáticamente, ni se activa uno al reiniciar. El archivo `profiles.txt` es independiente de `settings.txt`: si no existe, la lista inicia vacía; si no se puede leer, se bloquea su edición hasta solucionar el problema y reintentar. La v1.0.0 impide una segunda instancia compatible en el mismo directorio de datos. No ejecutes versiones anteriores ni otros trainers a la vez.
 
 En **Importar / exportar perfiles**, indicá la ruta absoluta de un archivo (por defecto, profiles-export.txt dentro de la carpeta local del trainer). **Exportar perfiles** crea un archivo nuevo y rechaza cualquier ruta ya existente. **Importar perfiles** combina el contenido con tu lista: los duplicados idénticos se omiten y un nombre coincidente con valores distintos, un formato inválido o superar 32 perfiles cancela toda la importación. No modifica la selección actual ni consentimiento. Podés copiar la ruta de un archivo desde el Explorador, incluso entre comillas.
 
@@ -345,6 +356,7 @@ Los archivos se guardan localmente en:
 
 ```text
 %APPDATA%\ResonanceTrainer\
+├── instance.lock
 ├── settings.txt
 ├── profiles.txt
 ├── session-history.txt
@@ -352,7 +364,8 @@ Los archivos se guardan localmente en:
 └── trainer.previous.log  (si el registro ya rotó)
 ```
 
-- **settings.txt:** elecciones de cada canal, idioma y opciones de interfaz, guardadas automáticamente tras editar o mediante Guardar ahora. No contiene solicitudes de escritura activas.
+- **instance.lock:** archivo de bloqueo del sistema; es normal que permanezca tras cerrar. No lo borres mientras el trainer está abierto.
+- **settings.txt:** elecciones de cada canal, idioma y opciones de interfaz, guardadas automáticamente tras editar o mediante Guardar ahora. No contiene solicitudes de escritura activas. Lectura limitada a 64 KiB. Si no se puede leer o decodificar, cerrá el trainer y mové una copia del archivo antes de regenerarlo. El parser conserva los valores por defecto seguros para campos de texto no reconocidos.
 - **profiles.txt:** perfiles nombrados y sus tres valores/casillas, guardados al crear, actualizar, renombrar, eliminar o importar. No incluye órdenes activas ni consentimiento.
 - **session-history.txt:** hasta las 200 últimas conexiones validadas y finalizadas, con fecha UTC, duración, causa y contadores de escrituras. El worker guarda al terminar la sesión (incluido cierre normal del trainer); un cierre forzado puede no quedar registrado. No sobrescribe historial ilegible. No registra batallas ganadas ni recompensas acreditadas.
 - **trainer.log:** eventos de conexión, solicitudes, avisos y errores. Se rota alrededor de 512 KiB y conserva una copia anterior. No registra partidas ni volcados de memoria. Se mantiene en español, independientemente del idioma de la interfaz.
@@ -437,7 +450,8 @@ El proyecto incluye pruebas unitarias de firmas, desplazamientos RIP, cálculo s
 | v0.8.1: licenciamiento y distribución | Pruebas y publicación confirmadas por el usuario, incluida la corrección ZIP |
 | v0.9.0: personalización avanzada | 18/18 pruebas funcionales y Release publicada, confirmado por el usuario |
 | v0.9.1: integración y diagnóstico | 18/20 pruebas confirmadas; búsqueda de actualizaciones y prueba sin conexión pendientes |
-| v0.9.2: corrección de actualizaciones | Pendiente de compilación Windows, CI y pruebas de regresión |
+| v0.9.2: corrección de actualizaciones | 14/14 pruebas locales confirmadas y pre-release publicada |
+| v1.0.0: consolidación | Candidata a estable; regresión Windows y CI pendientes |
 
 Seguí el [plan de pruebas](PRUEBAS.md) antes de promover una nueva versión a estable.
 
@@ -460,13 +474,17 @@ Para generar la Release en borrador:
 4. Desde `main`, creá y publicá el tag que corresponda al valor de Cargo:
 
 ```cmd
-git tag -a v0.9.2 -m "Resonance Trainer v0.9.2"
-git push origin v0.9.2
+git tag -a v1.0.0 -m "Resonance Trainer v1.0.0"
+git push origin v1.0.0
 ```
 
 El flujo comprueba que el tag coincide con Cargo y pertenece a `main`. Sólo si pasan las pruebas crea una Release en borrador con ambos ZIP, SHA-256 y la descripción de RELEASE_NOTES.md. Revisá las notas, archivos de licencia y fuentes antes de publicar manualmente. Actualizá RELEASE_NOTES.md junto con Cargo.toml en cada versión futura. Las dependencias vendorizadas y los avisos de terceros se incluyen como parte de la distribución; revisá sus condiciones antes de publicar. Este flujo no sobrescribe una Release ya existente. Si GitHub rechaza el paso de creación, verificá los permisos de Actions en el repositorio; el job de build sólo necesita lectura, y el de release tiene permiso de escritura de contenidos.
 
+Para v1.0.0, una vez validadas las pruebas y CI, publicá como Release normal, sin marcar pre-release. La comparación real se puede comprobar desde v0.9.2 tras la publicación si el repositorio es público.
+
 ## Limitaciones y seguridad
+
+Consultá [SECURITY.md](SECURITY.md) para las precauciones de uso local y [REVIEW.md](REVIEW.md) para la revisión técnica.
 
 - No se modifica el ejecutable en disco ni se editan directamente partidas guardadas.
 - EXP y Gil escalan valores base por enemigo, no los totales de dinero o experiencia del personaje. El juego calcula y entrega las recompensas al finalizar el combate.
@@ -481,8 +499,8 @@ El flujo comprueba que el tag coincide con Cargo y pertenece a `main`. Sólo si 
 
 Este proyecto se distribuye bajo la [GNU General Public License, versión 3](LICENSE), identificador SPDX `GPL-3.0-only`. Los paquetes de distribución incluyen LICENSE y avisos de licencias de terceros. Sus componentes conservan sus respectivas licencias.
 
-- [Código del tag v0.9.2](https://github.com/valtanders/ResonanceTrainer/tree/v0.9.2).
-- El ZIP de fuentes correspondiente al ejecutable se distribuye junto al ZIP binario en [Releases](https://github.com/valtanders/ResonanceTrainer/releases/tag/v0.9.2).
+- [Código del tag v1.0.0](https://github.com/valtanders/ResonanceTrainer/tree/v1.0.0).
+- El ZIP de fuentes correspondiente al ejecutable se distribuye junto al ZIP binario en [Releases](https://github.com/valtanders/ResonanceTrainer/releases/tag/v1.0.0).
 - El archivo SOURCE.txt del ZIP binario indica dónde obtener ese paquete.
 
 No se distribuyen archivos, arte ni música del juego.

@@ -57,9 +57,9 @@ impl HotkeyState{
             Some((self.session.id,self.preferences.multipliers()))
         }else{None}
     }
-    pub fn authorize_queued_apply(&self,session:u64,pressed:Instant,now:Instant)->bool{
+    pub fn authorize_queued_apply(&self,session:u64,pressed:Instant,now:Instant,hotkey:bool)->bool{
         now.saturating_duration_since(pressed)<=Duration::from_secs(2)
-            && self.preferences.hotkeys.enabled && self.session.id==session
+            && (!hotkey||self.preferences.hotkeys.enabled) && self.session.id==session
             && self.session.can_apply(self.busy,now)
     }
 }
@@ -82,6 +82,23 @@ mod tests{
         assert_eq!(state.toggle_selection(6),None);
         assert!(state.apply_selection(Instant::now()).is_none());
     }
+    #[test] fn queued_button_requires_current_consent_but_not_global_hotkeys(){
+        let now=Instant::now();
+        let shared=new_shared(Preferences::default());
+        let mut state=lock(&shared);
+        state.session.receive(1,true,now);
+        assert!(!state.authorize_queued_apply(1,now,now,false));
+        state.session.accepted=true;
+        assert!(state.authorize_queued_apply(1,now,now,false));
+        assert!(!state.authorize_queued_apply(1,now,now,true));
+        assert!(!state.authorize_queued_apply(1,now,now+Duration::from_secs(3),false));
+        assert!(!state.authorize_queued_apply(2,now,now,false));
+        state.busy=true;
+        assert!(!state.authorize_queued_apply(1,now,now,false));
+        state.busy=false;
+        state.session.begin_disconnect();
+        assert!(!state.authorize_queued_apply(1,now,now,false));
+    }
     #[test] fn f9_requires_enabled_hotkeys_current_consent_and_fresh_report(){
         let now=Instant::now();
         let shared=new_shared(Preferences::default());
@@ -94,19 +111,19 @@ mod tests{
         state.sync_consent(&ui,now);
         state.toggle_selection(0);
         assert_eq!(state.apply_selection(now),Some((1,Multipliers{exp:2,gil:1,mrp:1})));
-        assert!(state.authorize_queued_apply(1,now,now));
-        assert!(!state.authorize_queued_apply(1,now,now+Duration::from_secs(3)));
+        assert!(state.authorize_queued_apply(1,now,now,true));
+        assert!(!state.authorize_queued_apply(1,now,now+Duration::from_secs(3),true));
         state.busy=true;assert!(state.apply_selection(now).is_none());
         state.busy=false;
         state.session.receive(2,true,now);
         state.sync_consent(&ui,now);
         assert!(state.apply_selection(now).is_none());
-        assert!(!state.authorize_queued_apply(1,now,now));
+        assert!(!state.authorize_queued_apply(1,now,now,true));
         ui.receive(2,true,now);ui.accepted=true;
         state.sync_consent(&ui,now);
         assert!(state.apply_selection(now).is_some());
         ui.begin_disconnect();state.sync_consent(&ui,now);
         assert!(state.apply_selection(now).is_none());
-        assert!(!state.authorize_queued_apply(2,now,now));
+        assert!(!state.authorize_queued_apply(2,now,now,true));
     }
 }

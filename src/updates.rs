@@ -133,6 +133,13 @@ mod tests {
         assert_eq!(compare("0.9.1","v0.10.0").unwrap().latest,"0.10.0");
     }
     #[test]
+    fn stable_release_transition_from_0_9_2(){
+        assert!(compare("0.9.2","v1.0.0").unwrap().newer);
+        assert!(!compare("1.0.0","v1.0.0").unwrap().newer);
+        assert!(!compare("1.0.0","v0.9.2").unwrap().newer);
+        assert!(compare("1.0.0","v1.0.1").unwrap().newer);
+    }
+    #[test]
     fn private_or_no_stable_release_is_not_a_network_failure() {
         assert_eq!(outcome("0.9.1",Some(404),""),Ok(UpdateOutcome::NoPublicStableRelease));
         assert_eq!(outcome("0.9.1",Some(0),"v1.0.0"),Ok(UpdateOutcome::Published(VersionCheck{latest:"1.0.0".into(),newer:true})));

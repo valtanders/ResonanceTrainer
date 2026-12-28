@@ -16,6 +16,7 @@ mod reconnect;
 mod session_view;
 mod diagnostics;
 #[cfg(all(windows,target_pointer_width="64"))] mod windows;
+#[cfg(all(windows,target_pointer_width="64"))] mod instance;
 #[cfg(all(windows,target_pointer_width="64"))] mod engine;
 #[cfg(all(windows,target_pointer_width="64"))] mod session;
 #[cfg(all(windows,target_pointer_width="64"))] mod theme;
@@ -29,7 +30,7 @@ mod gui {
     use super::{branding,profiles_ui::ProfileEditor,history_ui::HistoryPanel,update_ui::UpdateChecker,i18n::{Language,tr,message}};
     use eframe::egui;
     use raw_window_handle::{HasWindowHandle,RawWindowHandle};
-    use std::{sync::mpsc::{self,Sender,Receiver},thread,time::{Duration,Instant}};
+    use std::{sync::mpsc::{self,Sender,Receiver,TryRecvError},thread,time::{Duration,Instant}};
     const FULL_SIZE:[f32;2]=[920.0,760.0];
     const COMPACT_SIZE:[f32;2]=[480.0,680.0];
     const SAVE_DELAY:Duration=Duration::from_millis(600);
@@ -37,7 +38,7 @@ mod gui {
 
     struct App{
         tx:Sender<Command>,rx:Receiver<Event>,worker:Option<thread::JoinHandle<()>>,
-        report:Report,preferences:Preferences,notice:String,busy:bool,
+        report:Report,preferences:Preferences,notice:String,busy:bool,worker_failed:bool,
         polling:bool,session:SessionView,dirty:bool,last_change:Instant,last_save_attempt:Option<Instant>,
         save_status:String,log_error:String,
         hotkey_state:Shared,hotkey_service:Option<Service>,hotkey_draft:HotkeyConfig,
@@ -54,7 +55,11 @@ mod gui {
             let auto_reconnect=preferences.auto_reconnect;
             let hotkey_state=hotkey_state::new_shared(preferences);
             let shared_for_worker=hotkey_state.clone();
-            let worker=thread::spawn(move||worker(commands,events,auto_reconnect,shared_for_worker));
+            let worker=match thread::Builder::new().name("resonance-worker".into())
+                .spawn(move||worker(commands,events,auto_reconnect,shared_for_worker)){
+                Ok(handle)=>Some(handle),
+                Err(error)=>{let _=diagnostics::append(&format!("WARN Worker: {error}"));None}
+            };
             let hwnd=cc.window_handle().ok().and_then(|handle|match handle.as_raw(){
                 RawWindowHandle::Win32(w)=>Some(w.hwnd.get()),_=>None,
             });
@@ -62,20 +67,35 @@ mod gui {
                 Ok(service)=>(Some(service),String::new()),
                 Err(err)=>(None,err),
             };
-            Self{tx,rx,worker:Some(worker),report:Report::default(),preferences,
-                notice:"Abrí el juego y elegí Detectar.".into(),busy:false,
+            Self{tx,rx,worker,report:Report::default(),preferences,
+                notice:"Abrí el juego y elegí Detectar.".into(),busy:false,worker_failed:false,
                 polling:false,session:SessionView::default(),dirty:false,last_change:Instant::now(),last_save_attempt:None,
                 save_status,log_error:String::new(),hotkey_state,hotkey_service,
                 hotkey_draft:preferences.hotkeys,hotkey_error,about_open:false,about_icon,
                 profiles:ProfileEditor::new(),history:HistoryPanel::default(),updates:UpdateChecker::default()}
         }
         fn command(&mut self,c:Command){
-            if self.tx.send(c).is_err(){
-                self.notice="El motor no está disponible. Reiniciá el trainer.".into();self.busy=false;self.session.invalidate();
-            }
+            if self.worker_failed{return;}
+            if self.tx.send(c).is_err(){self.worker_unavailable();}
+        }
+        fn worker_unavailable(&mut self){
+            if self.worker_failed{return;}
+            self.worker_failed=true;
+            let uncertain=self.report.connected||self.report.restoration_uncertain;
+            self.notice="El motor no está disponible. Reiniciá el trainer.".into();
+            self.report=Report{restoration_uncertain:uncertain,message:self.notice.clone(),..Default::default()};
+            self.busy=false;
+            self.polling=false;
+            self.session.invalidate();
         }
         fn poll_events(&mut self){
-            while let Ok(e)=self.rx.try_recv(){
+            if self.worker_failed{return;}
+            loop{
+                let e=match self.rx.try_recv(){
+                    Ok(event)=>event,
+                    Err(TryRecvError::Empty)=>break,
+                    Err(TryRecvError::Disconnected)=>{self.worker_unavailable();break;}
+                };
                 match e{
                     Event::State{session,report}=>{
                         if self.session.receive(session,report.connected,Instant::now()){
@@ -173,6 +193,7 @@ mod gui {
                 ui.set_min_width(ui.available_width());
                 let fresh=self.session.fresh(Instant::now());
                 let (label,color)=if self.session.disconnecting{("Desconectando…",t::AMBER)}
+                    else if self.worker_failed{("Motor no disponible",t::AMBER)}
                     else if self.report.connected&&!fresh{("Motor sin reporte reciente",t::AMBER)}
                     else if self.report.connected{("Juego verificado",t::GREEN)}
                     else if self.busy{("Validando juego…",t::AMBER)}
@@ -183,7 +204,7 @@ mod gui {
                     t::muted(ui,message(lang,&format!("Hash y firmas verificados · PID {} · Sesión {}",self.report.pid,self.session.id)));
                 }
                 ui.horizontal_wrapped(|ui|{
-                    if ui.add_enabled(!self.busy&&!self.report.connected&&!self.session.disconnecting,egui::Button::new(tr(lang,"Detectar juego"))).clicked(){
+                    if ui.add_enabled(!self.worker_failed&&!self.busy&&!self.report.connected&&!self.session.disconnecting,egui::Button::new(tr(lang,"Detectar juego"))).clicked(){
                         self.busy=true;self.session.accepted=false;self.command(Command::Connect);
                     }
                     if ui.add_enabled(!self.session.disconnecting&&(self.report.connected||self.polling||self.busy),
@@ -405,7 +426,12 @@ mod gui {
         fn open_log(&mut self){
             match diagnostics::path(){
                 Some(path) if path.is_file()=>{
-                    if let Err(e)=std::process::Command::new("notepad.exe").arg(&path).spawn(){
+                    let notepad=std::env::var_os("SystemRoot").map(std::path::PathBuf::from)
+                        .map(|root|root.join("System32").join("notepad.exe"))
+                        .filter(|exe|exe.is_absolute()&&exe.is_file());
+                    let result=notepad.ok_or_else(||std::io::Error::new(std::io::ErrorKind::NotFound,"Windows Notepad not found"))
+                        .and_then(|exe|std::process::Command::new(exe).arg(&path).spawn());
+                    if let Err(e)=result{
                         self.notice=format!("No se pudo abrir el registro: {e}");
                     }
                 }
@@ -424,7 +450,9 @@ mod gui {
             self.preferences=shared.preferences;
             self.poll_events();
             self.updates.poll();
-            ctx.request_repaint_after(Duration::from_millis(150));
+            // Slow down idle UI refresh only; engine and input polling are unchanged.
+            let responsive=self.report.connected||self.busy||self.polling||self.dirty||self.updates.is_pending();
+            ctx.request_repaint_after(Duration::from_millis(if responsive{150}else{500}));
             // Acciones de seguridad fijas, independientes del desplazamiento del contenido.
             let apply_clicked=egui::TopBottomPanel::bottom("actions").resizable(false)
                 .frame(egui::Frame::new().fill(t::PANEL).stroke(egui::Stroke::new(1.0_f32,t::BORDER))
@@ -469,7 +497,7 @@ mod gui {
             if apply_clicked&&self.session.can_apply(self.busy,Instant::now()){
                 let m=self.preferences.multipliers();
                 self.notice=format!("Enviando EXP ×{}, Gil ×{}, PD ×{} (sesión {}).",m.exp,m.gil,m.mrp,self.session.id);
-                self.command(Command::Apply{session:self.session.id,multipliers:m,hotkey_at:None});
+                self.command(Command::Apply{session:self.session.id,multipliers:m,submitted_at:Instant::now(),hotkey:false});
             }
             if before!=self.preferences{
                 if before.language!=self.preferences.language{ctx.request_repaint();}
@@ -488,7 +516,8 @@ mod gui {
                 self.mark_changed();
             }
             shared.preferences=self.preferences;
-            shared.sync_consent(&self.session,Instant::now());
+            if self.worker_failed{shared.session.invalidate();shared.busy=false;}
+            else{shared.sync_consent(&self.session,Instant::now());}
             self.save_if_due();
         }
     }
@@ -496,6 +525,8 @@ mod gui {
         fn drop(&mut self){
             // Libera registros antes de apagar el worker. Incluso en modo
             // minimizado conserva las últimas preferencias de selección.
+            // Revoke consent before joining the listener or queuing Exit.
+            hotkey_state::lock(&self.hotkey_state).session.invalidate();
             drop(self.hotkey_service.take());
             {
                 let mut shared=hotkey_state::lock(&self.hotkey_state);
@@ -509,6 +540,11 @@ mod gui {
         }
     }
     pub fn run()->eframe::Result<()>{
+        // Hold the guard until the GUI and its worker have completely shut down.
+        let _instance=match super::instance::acquire(){
+            Ok(guard)=>guard,
+            Err(error)=>{super::instance::show_error(&error);return Ok(());}
+        };
         let (preferences,save_status)=match settings::load(){
             Ok(p)=>(p,"Preferencias cargadas; multiplicadores no activados.".to_owned()),
             Err(e)=>(Preferences::default(),e),

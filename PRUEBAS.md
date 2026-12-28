@@ -1,11 +1,11 @@
-# Plan de regresión — v0.9.2
+# Plan de regresión — v1.0.0
 
 Usá una copia del guardado y la misma build 27109489. No uses otros mods de recompensas y no cambies dificultad. No probar todos los valores de una vez: primero valida ×2 y luego, en una partida de prueba, ×5 y ×10.
 
 ## A. Compilación
 
 - [ ] Ejecutar `Compilar.bat`; comprobar que las pruebas unitarias y la compilación terminan sin errores.
-- [ ] Confirmar que la ventana muestra v0.9.2.
+- [ ] Confirmar que la ventana muestra v1.0.0.
 
 El BAT ejecuta `cargo test` en Windows x64. En esta entrega no se ha podido ejecutar Rust/Cargo. Si falla, copiar el mensaje de error completo, sin usar un ejecutable viejo.
 
@@ -96,7 +96,7 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 
 ## G. Idiomas y persistencia (nuevo)
 
-- [ ] Abrir la v0.9.2 con preferencias de la v0.9.1 o v0.9.0: conserva el idioma, perfil, casillas, vista y atajos. Si las preferencias proceden de v0.6.1, inicia en español.
+- [ ] Abrir la v1.0.0 con preferencias de la v0.9.2: conserva el idioma, perfil, casillas, vista y atajos. Si las preferencias proceden de v0.6.1, inicia en español.
 - [ ] Sin detectar el juego, elegir English: título de secciones, botones, casillas, mensajes de conexión, acciones fijas y configuración de atajos aparecen en inglés.
 - [ ] Expandir Diagnostics y Configure hotkeys, alternar a Español y de vuelta a English: las secciones siguen abiertas y los controles conservan sus valores.
 - [ ] Cambiar el idioma en vista compacta y completa; verificar que sliders, textos y botones no se superponen y que todas las acciones sigan accesibles.
@@ -122,20 +122,20 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 
 - [ ] Ejecutar Compilar.bat: Cargo actualiza Cargo.lock, compila recursos nativos y pasa las pruebas, incluidas las de icono y traducción.
 - [ ] Verificar icono original del EXE en Explorador de archivos, en la ventana y en la barra de tareas.
-- [ ] En Propiedades > Detalles del EXE: Producto Resonance Trainer, versión de producto 0.9.2 y versión de archivo 0.9.2.0.
+- [ ] En Propiedades > Detalles del EXE: Producto Resonance Trainer, versión de producto 1.0.0 y versión de archivo 1.0.0.0.
 - [ ] Abrir Acerca de en español e inglés; confirmar nombre, versión, build Steam, icono y textos completos. Cerrar con botón y con X; no debe cambiar selección ni consentimiento.
 - [ ] Seguir los enlaces GitHub a repositorio, Releases y reporte de problema; verificar destino en navegador (no se requiere crear un issue).
 - [ ] Comprobar Acerca de en compacto, completo y Siempre visible, y abrir/cerrar con multiplicadores armados; revisar que la selección y motor no se modifiquen.
 - [ ] Confirmar puntos de estado, F6–F11, reconexión y multiplicadores, con una batalla de referencia y copia de guardado.
 - [ ] Subir cambios a develop, incluyendo Cargo.lock; comprobar que GitHub Actions ejecuta pruebas, compila y valida metadatos.
 - [ ] Descargar el artefacto Windows de GitHub Actions; descomprimir y comprobar el ejecutable y documentación; comparar SHA-256 del ZIP con SHA256SUMS.txt.
-- [ ] Sólo tras validar en develop, integrar a main y subir tag v0.9.2. Verificar que se crea una Release en borrador con el ZIP y checksum después del build exitoso.
+- [ ] Sólo tras validar en develop, integrar a main y subir tag v1.0.0. Verificar que se crea una Release en borrador con el ZIP y checksum después del build exitoso.
 - [ ] Revisar la Release, licencia y notas antes de publicarla manualmente.
 
-## J. Licencia y fuentes (v0.9.2)
+## J. Licencia y fuentes (v1.0.0)
 
 - [ ] Actualizar develop y verificar que LICENSE sigue intacto y Cargo.toml declara GPL-3.0-only.
-- [ ] Compilar: verificar v0.9.2 y las pruebas Rust, sin modificar comportamiento de las recompensas.
+- [ ] Compilar: verificar v1.0.0 y las pruebas Rust, sin modificar comportamiento de las recompensas.
 - [ ] Acerca de / About muestra la licencia y los enlaces a las fuentes y LICENSE del tag (el tag nuevo aún no existe antes de publicarlo).
 - [ ] GitHub Actions ejecuta Python packaging tests, compila, valida metadatos y resuelve Cargo offline desde vendor usando una caché nueva.
 - [ ] Descargar el artefacto; verificar ambas huellas SHA-256.
@@ -143,10 +143,10 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 - [ ] ZIP de fuentes contiene LICENSE, Cargo.toml, Cargo.lock, build.rs, src, assets, vendor, .cargo/config.toml y archivos .cargo-checksum.json.
 - [ ] Descomprimir fuentes y ejecutar cargo test y cargo build con --locked --offline usando el toolchain ya instalado.
 - [ ] Verificar que los avisos de terceros son accesibles y revisar las condiciones de sus licencias antes de publicar.
-- [ ] Después de validar develop, integrar main y publicar el tag v0.9.2. Verificar borrador con ambos ZIP, checksums y las notas personalizadas de RELEASE_NOTES.md; no publicar hasta revisar.
+- [ ] Después de validar develop, integrar main y publicar el tag v1.0.0. Verificar borrador con ambos ZIP, checksums y las notas personalizadas de RELEASE_NOTES.md; no publicar hasta revisar.
 - [ ] Confirmar que SmartScreen se documenta como advertencia de reputación, sin firma Authenticode ni instrucciones para desactivar protecciones.
 
-## K. Perfiles personalizados y atajos ampliados (v0.9.2)
+## K. Perfiles personalizados y atajos ampliados (v1.0.0)
 
 - [ ] La migración conserva settings.txt y las asignaciones F6–F11 o las configuradas anteriormente. Si no existe profiles.txt, la lista de perfiles está vacía.
 - [ ] Crear un perfil con EXP ×5 marcado, Gil ×25 desmarcado, PD ×2 marcado. Cambiar los tres valores; elegir el perfil en la lista sin pulsar Cargar no cambia los controles. Cargar restaura los tres valores y las casillas, sin solicitar escrituras.
@@ -159,9 +159,9 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 - [ ] Probar Cancelar cambios y Restablecer teclas + Guardar configuración. F6–F11 vuelven a operar como antes. Cambiar una combinación, cerrar/reabrir y comprobar persistencia.
 - [ ] Probar F10 desactivar todo y F11 minimizar/restaurar con sus nuevas asignaciones y luego con las predeterminadas. Deshabilitar atajos libera las teclas.
 - [ ] Comprobar los nuevos paneles y avisos en español e inglés, modo compacto y completo.
-- [ ] Verificar que los cinco tests Python del empaquetador, incluida la regresión ZIP anterior a 1980, siguen pasando.
+- [ ] Verificar que los siete tests Python del empaquetador, incluida la regresión ZIP anterior a 1980, siguen pasando.
 
-## L. Historial, transferencia y versiones (v0.9.2)
+## L. Historial, transferencia y versiones (v1.0.0)
 
 - [ ] Detectar el juego sin aplicar nada, esperar unos segundos y desconectar. Una sola entrada finalizada, con duración aproximada y escrituras cero.
 - [ ] Conectar, aplicar ×2 en partida de prueba, desactivar todo y desconectar. Los contadores del historial coinciden con el reporte final; Desactivar todo no genera sesión adicional.
@@ -175,21 +175,37 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 - [ ] Abrir/cerrar Acerca de durante la consulta, comprobar que no arranca otra simultánea, y cerrar normalmente el trainer.
 - [ ] Copiar resumen desde Diagnóstico, pegar en Bloc de notas: versión, build, estado, selección, solicitud, valores activos y contadores. No PID, direcciones de memoria ni guardados.
 - [ ] Verificar textos de los nuevos controles en español e inglés y en las dos vistas.
-- [ ] Comprobar que los cinco tests del empaquetador y las pruebas Rust pasan, sin warnings nuevos.
+- [ ] Comprobar que los siete tests del empaquetador y las pruebas Rust pasan, sin warnings nuevos.
 
-## M. Corrección de comprobación de versiones (v0.9.2)
+## M. Corrección de comprobación de versiones (v1.0.0)
 
-- [ ] La ventana, Acerca de y Propiedades > Detalles del EXE muestran 0.9.2 (versión de archivo 0.9.2.0). Cargo.lock contiene 0.9.2 para el paquete resonance-trainer.
+- [ ] La ventana, Acerca de y Propiedades > Detalles del EXE muestran 1.0.0 (versión de archivo 1.0.0.0). Cargo.lock contiene 1.0.0 para el paquete resonance-trainer.
 - [ ] Con el repositorio privado y sin Release estable pública, pulsar Buscar actualizaciones: aparece el mensaje informativo HTTP 404 y un enlace funcional a Releases (puede requerir iniciar sesión en el navegador).
 - [ ] Repetir en inglés: “No publicly accessible stable release (HTTP 404).” y “Open Releases in browser”.
 - [ ] Sin conexión a Internet, pulsar Buscar actualizaciones. La interfaz permanece operativa y se informa el fallo de consulta en un plazo aproximado de 22 segundos. Restaurar la conexión y repetir.
 - [ ] Durante la consulta no se puede iniciar otra; abrir y cerrar Acerca de no inicia consultas adicionales. Cerrar el trainer normalmente.
 - [ ] Cargo test incluye comparación de versiones y clasificación HTTP 404/401/403/429/503/302 sin acceder a GitHub, más las traducciones de estado.
 - [ ] Preferencias, historial, perfiles, atajos, recompensas y reconexión mantienen el comportamiento anterior.
-- [ ] CI genera los paquetes y SHA256SUMS de v0.9.2; al publicar el borrador, marcarlo como pre-release.
+- [ ] CI genera los paquetes y SHA256SUMS de v1.0.0; al publicar el borrador, publicar como Release estable (sin pre-release), sólo después de la validación.
 
-**Prueba condicionada para v1.0.0:** comparar contra una Release estable accesible públicamente. No requiere convertir una pre-release anterior en estable ni cambiar la privacidad para aprobar la corrección 404. Registrar esta prueba como pendiente hasta que exista una Release estable pública.
+**Prueba posterior a la publicación:** si el repositorio es público, desde v0.9.2 comprobar que se anuncia v1.0.0; desde v1.0.0 confirmar que no hay versión más reciente. Si sigue privado, registrar como pendiente y comprobar HTTP 404.
 
-## N. Criterio de aceptación
+## N. Consolidación v1.0.0
 
-Dar por validada la v0.9.2 sólo cuando compile correctamente, las pruebas unitarias pasen, se repitan las recompensas de la versión previa, la reconexión no reactive escrituras sin confirmación y ambas vistas mantengan el control de la sesión. Conservar v0.9.0 como versión de retorno validada hasta entonces. La comparación real con una Release pública es una prueba condicionada, no un requisito para publicar esta pre-release. Si el estado armado no coincide con el resultado, enviar una captura y las líneas del registro de la misma sesión, sin afirmar que las escrituras acreditaron las recompensas.
+Realizar las pruebas de archivos con juego cerrado y previa copia de toda la carpeta ResonanceTrainer de APPDATA. No alterar los archivos guardados del juego.
+
+- [ ] Ejecutar dos copias de v1.0.0 con el mismo APPDATA: la segunda muestra el aviso de instancia abierta y termina sin iniciar el worker. La primera sigue funcionando.
+- [ ] Cerrar la primera normalmente y abrir otra: el archivo instance.lock puede seguir presente, pero no impide iniciar. No borrar el lock manualmente.
+- [ ] Con el juego cerrado, ejecutar el trainer, cerrar desde Administrador de tareas (sin conexión al juego), y volver a abrir: el bloqueo se libera al terminar el proceso.
+- [ ] Conservar copia de settings.txt; con el trainer cerrado, sustituir temporalmente por un archivo de texto de más de 64 KiB o con UTF-8 inválido. Abrir, cambiar una selección, intentar Guardar ahora y cerrar; el archivo de prueba no se sobrescribe. Recuperar la copia con el trainer cerrado.
+- [ ] Guardar dos veces sin cambios y comprobar que settings.txt no se reescribe. Cambiar preferencias y verificar persistencia normal.
+- [ ] Detectar el juego de prueba sin habilitar atajos globales: confirmar copia, aplicar mediante botón y verificar EXP/Gil/PD. F9 aplica sólo si los atajos están habilitados y la sesión está autorizada.
+- [ ] Repetir con F6–F8, F9, F10 y F11; desmarcar el consentimiento y confirmar que Aplicar no admite nueva solicitud.
+- [ ] Confirmar las pruebas unitarias de solicitudes vencidas, consentimiento perdido, reporte obsoleto y desconexión; no inducir fallos del motor con multiplicadores activos.
+- [ ] Abrir historial, diagnóstico, perfiles y registro con el Bloc de notas; comprobar que no hay cambios de formato ni pérdida de datos.
+- [ ] En modo compacto/completo, maximizado y minimizado, probar cambios, atajos, idioma, reconexión, comprobación de versiones y cierre normal.
+- [ ] Confirmar 7 pruebas del empaquetador, pruebas Rust, versión de archivo 1.0.0.0, ZIP binario y de fuentes, LICENSE, avisos y SHA256SUMS.
+
+## O. Criterio de aceptación
+
+Dar por validada la v1.0.0 sólo cuando compile correctamente, las pruebas unitarias pasen, se repitan las recompensas de la versión previa, la reconexión no reactive escrituras sin confirmación y ambas vistas mantengan el control de la sesión. Conservar v0.9.2 como versión de retorno validada hasta entonces. La comparación real con una Release pública es una prueba condicionada, se completa después de la publicación si la Release es accesible públicamente. Si el estado armado no coincide con el resultado, enviar una captura y las líneas del registro de la misma sesión, sin afirmar que las escrituras acreditaron las recompensas.

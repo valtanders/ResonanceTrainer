@@ -1,45 +1,38 @@
-## Resonance Trainer v0.9.2
+## Resonance Trainer v1.0.0
 
 ### English
 
-Patch release fixing the manual update checker in About.
+First stable release of the standalone Rust trainer for FINAL FANTASY RESONANCE, consolidating the features introduced during the 0.x development cycle.
 
-- HTTP 404 is now reported as no publicly accessible stable release, rather than a connection failure. Private repositories and repositories with only pre-releases may return this status.
-- A Releases link opens the page in the browser, where authorized users can sign in.
-- Separate localized messages for authentication/access errors, API limits, server failures and unexpected HTTP responses.
-- Offline unit tests for HTTP status classification and stable version comparison.
-- Existing reward engine, preferences, history, profiles, hotkeys and reconnect behavior are unchanged.
+- Independent EXP, Gil and mastery point multipliers with quick and named profiles.
+- Spanish/English interface, compact mode, always-on-top option and configurable global hotkeys (F6–F11 by default).
+- Build verification, explicit session consent and reconnect without automatically rearming multipliers.
+- Local session history, import/export of profiles, copyable diagnostics and manual release checks.
+- Single-instance protection for the same app data directory; queued Apply requests revalidated at consumption; explicit unavailable worker status.
+- Bounded preference reads and protected saves; idle interface refresh reduced without changing battle polling.
+- Stronger distribution validation, regression tests and security documentation.
 
-The checker remains manual and read-only. No tokens, automatic downloads or installations. Live comparison requires a publicly accessible stable release.
+**Compatibility:** Windows x64, Steam build 27109489 only. Backup your save and use only in your own local game. No in-game executable or save file is edited on disk. Reconnection and restoration remain subject to the limitations documented in README and SECURITY.md.
 
-**Compatibility:** Windows x64, Steam build 27109489. Back up your save and use only in your own local game.
-
-**Downloads:** Windows ZIP, corresponding-source ZIP including Cargo.lock and vendored dependencies, and SHA256SUMS.txt. The executable is not Authenticode-signed; SmartScreen may display a warning. Verify provenance and keep Windows protections enabled.
-
-- [Source at tag v0.9.2](https://github.com/valtanders/ResonanceTrainer/tree/v0.9.2)
-- [GPL v3 license](https://github.com/valtanders/ResonanceTrainer/blob/v0.9.2/LICENSE)
+**Downloads:** Windows ZIP, corresponding-source ZIP (including Cargo.lock and vendored dependencies), SHA256SUMS.txt. The executable is unsigned; verify provenance and keep Windows protections enabled. The update checker does not install anything and only compares publicly accessible stable releases.
 
 ### Español
 
-Versión correctiva del comprobador manual de actualizaciones en Acerca de.
+Primera versión estable del trainer independiente en Rust para FINAL FANTASY RESONANCE, que consolida las funciones desarrolladas durante el ciclo 0.x.
 
-- HTTP 404 se informa como ausencia de una Release estable accesible públicamente, no como una falla de conexión. Los repositorios privados y aquellos con sólo pre-releases pueden devolver este estado.
-- Enlace directo a Releases en el navegador, donde los usuarios autorizados pueden iniciar sesión.
-- Mensajes localizados y diferenciados para errores de autorización, acceso, límites de la API, fallas del servidor y respuestas HTTP inesperadas.
-- Pruebas unitarias sin conexión para clasificación HTTP y comparación de versiones estables.
-- Sin cambios en el motor de recompensas, preferencias, historial, perfiles, atajos ni reconexión.
+- Multiplicadores independientes de EXP, Gil y PD, perfiles rápidos y personalizados.
+- Interfaz español/inglés, modo compacto, siempre visible y atajos configurables (F6–F11 por defecto).
+- Verificación de build, consentimiento explícito por sesión y reconexión sin reactivar multiplicadores.
+- Historial local de sesiones, importación/exportación de perfiles, resumen de diagnóstico copiable y búsqueda manual de versiones.
+- Protección de instancia para el mismo directorio de datos; revalidación de Aplicar al consumir el comando; aviso de motor no disponible.
+- Lectura de preferencias acotada, guardado protegido y menor frecuencia de refresco inactivo sin cambiar el sondeo del combate.
+- Validación de distribución, pruebas de regresión y documentación de seguridad.
 
-La consulta sigue siendo manual y de sólo lectura. No solicita tokens, descarga ni instala actualizaciones. La comparación real requiere una Release estable accesible públicamente.
+**Compatibilidad:** Windows x64, sólo Steam build 27109489. Hacé una copia del guardado y usá únicamente en tu partida local. No se edita el ejecutable del juego ni los guardados en disco. La reconexión y la restauración siguen sujetas a las limitaciones documentadas.
 
-**Compatibilidad:** Windows x64, Steam build 27109489. Hacé una copia del guardado y usá el trainer únicamente en tu propia partida local.
+**Descargas:** ZIP de Windows, ZIP de fuentes correspondientes (Cargo.lock y dependencias vendorizadas), SHA256SUMS.txt. El ejecutable no tiene firma Authenticode; verificá su origen y mantené las protecciones de Windows habilitadas. La búsqueda de actualizaciones no instala nada y sólo compara releases estables accesibles públicamente.
 
-**Descargas:** ZIP para Windows, ZIP de las fuentes correspondientes con Cargo.lock y dependencias vendorizadas, y SHA256SUMS.txt. El ejecutable no tiene firma Authenticode; SmartScreen puede mostrar una advertencia. Verificá su origen y mantené las protecciones de Windows habilitadas.
+- [Source / Código fuente](https://github.com/valtanders/ResonanceTrainer/tree/v1.0.0)
+- [GPL v3 license / Licencia GPL v3](https://github.com/valtanders/ResonanceTrainer/blob/v1.0.0/LICENSE)
 
-- [Código fuente del tag v0.9.2](https://github.com/valtanders/ResonanceTrainer/tree/v0.9.2)
-- [Licencia GPL v3](https://github.com/valtanders/ResonanceTrainer/blob/v0.9.2/LICENSE)
-
-**Full Changelog / Historial completo:** https://github.com/valtanders/ResonanceTrainer/compare/v0.9.0...v0.9.2
-
-**Also included from v0.9.1:** local session history and statistics, profile import/export without overwriting, and a copyable diagnostic summary. History counts completed sessions and writes, not battles or earned rewards.
-
-**También incluido desde v0.9.1:** historial local de sesiones y estadísticas, importación/exportación de perfiles sin sobrescritura y resumen de diagnóstico copiable. El historial cuenta sesiones finalizadas y escrituras, no batallas ni recompensas.
+**Full Changelog / Historial completo:** https://github.com/valtanders/ResonanceTrainer/compare/v0.9.2...v1.0.0

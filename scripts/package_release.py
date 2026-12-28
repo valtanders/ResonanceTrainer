@@ -15,7 +15,7 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-DOCS = ("LICENSE", "README.md", "README.en.md", "CHANGELOG.md", "RELEASE_NOTES.md")
+DOCS = ("LICENSE", "README.md", "README.en.md", "CHANGELOG.md", "RELEASE_NOTES.md", "SECURITY.md")
 LEGAL_WORDS = ("license", "licenses", "licence", "licences", "copying", "copyright", "notice", "authors", "unlicense", "ofl")
 SKIP_SUFFIXES = {".rs", ".c", ".cpp", ".h", ".hpp", ".o", ".obj", ".exe", ".dll", ".lib"}
 
@@ -118,7 +118,10 @@ def package(source: Path, executable: Path, out: Path, version: str) -> None:
         raise ValueError("Package version differs from source manifest")
     if source_manifest["package"]["license"] != "GPL-3.0-only":
         raise ValueError("Unexpected project license")
-    if not list((source / "vendor").glob("*/.cargo-checksum.json")):
+    if (source / "RELEASE_NOTES.md").read_text(encoding="utf-8").splitlines()[:1] != [f"## Resonance Trainer v{version}"]:
+        raise ValueError("Release notes version does not match package version")
+    manifests = list((source / "vendor").glob("*/Cargo.toml"))
+    if not manifests or any(not (m.parent / ".cargo-checksum.json").is_file() for m in manifests):
         raise ValueError("Vendored package checksums are missing")
     out.mkdir(parents=True, exist_ok=True)
     name = f"ResonanceTrainer-v{version}"
