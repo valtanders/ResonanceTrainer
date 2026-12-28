@@ -1,5 +1,17 @@
 # Historial de versiones
 
+## 0.8.1 — licenciamiento y distribución transparente
+
+- Licencia GPL-3.0-only en Cargo, README y Acerca de; se conserva el archivo LICENSE del repositorio.
+- Empaquetado de LICENSE, documentación, notas de Release, SOURCE.txt y avisos de licencias de terceros.
+- Exportación del commit y Cargo.lock, vendorización de dependencias y verificación de resolución offline; ZIP de fuentes independiente.
+- SHA-256 de ambos ZIP y Release en borrador con notas bilingües desde RELEASE_NOTES.md.
+- Pruebas automatizadas del empaquetador (archivos requeridos, avisos, checksums y archivos ocultos).
+- Guía de SmartScreen y enlaces al código fuente correspondiente. No se incorpora firma Authenticode.
+- Motor, preferencias, autorización, reconexión y atajos sin cambios.
+
+Pendiente de compilación en Windows y validación real del workflow.
+
 ## 0.8.0 — identidad y distribución profesional
 
 - Icono original de aplicación en formatos ICO multiresolución, PNG y RGBA; recursos nativos de Windows incrustados en la compilación.
@@ -9,7 +21,7 @@
 - Tags que coincidan con Cargo y apunten a un commit de main crean una Release en borrador después de CI exitosa.
 - Motor, configuración, reconexión y atajos conservados sin modificaciones.
 
-Pendiente de compilación y validación en Windows y GitHub Actions.
+El usuario confirmó 14/14 pruebas locales, CI correcta y Release en borrador.
 
 ## 0.7.1 — corrección de indicadores visuales
 

@@ -5,6 +5,7 @@ use eframe::egui;
 
 pub const APP_NAME:&str="Resonance Trainer";
 pub const VERSION:&str=env!("CARGO_PKG_VERSION");
+pub const LICENSE_ID:&str=env!("CARGO_PKG_LICENSE");
 pub const REPOSITORY:&str="https://github.com/valtanders/ResonanceTrainer";
 pub const RELEASES:&str="https://github.com/valtanders/ResonanceTrainer/releases";
 pub const ISSUES:&str="https://github.com/valtanders/ResonanceTrainer/issues";
@@ -14,6 +15,8 @@ const ICON_RGBA:&[u8;256*256*4]=include_bytes!("../assets/resonance.rgba");
 pub fn window_icon()->egui::IconData{
     egui::IconData{rgba:ICON_RGBA.to_vec(),width:ICON_SIZE,height:ICON_SIZE}
 }
+pub fn source_url()->String{format!("{REPOSITORY}/tree/v{VERSION}")}
+pub fn license_url()->String{format!("{REPOSITORY}/blob/v{VERSION}/LICENSE")}
 pub fn texture(ctx:&egui::Context)->egui::TextureHandle{
     ctx.load_texture("resonance_brand_icon",
         egui::ColorImage::from_rgba_unmultiplied([ICON_SIZE as usize,ICON_SIZE as usize],ICON_RGBA),
@@ -46,6 +49,11 @@ pub fn about(ctx:&egui::Context,lang:Language,open:&mut bool,icon:&egui::Texture
             ui.separator();
             ui.hyperlink_to(tr(lang,"Repositorio en GitHub"),REPOSITORY);
             ui.hyperlink_to(tr(lang,"Versiones y descargas"),RELEASES);
+            ui.hyperlink_to(tr(lang,"Código fuente de esta versión"),source_url());
+            ui.horizontal_wrapped(|ui|{
+                ui.label(tr(lang,"Licencia:"));
+                ui.hyperlink_to(LICENSE_ID,license_url());
+            });
             ui.hyperlink_to(tr(lang,"Reportar un problema"),ISSUES);
             ui.separator();
             if ui.button(tr(lang,"Cerrar")).clicked(){close=true;}
@@ -70,5 +78,8 @@ mod tests{
             assert!(url.starts_with("https://github.com/valtanders/ResonanceTrainer"));
         }
         assert_eq!(VERSION,env!("CARGO_PKG_VERSION"));
+        assert_eq!(LICENSE_ID,"GPL-3.0-only");
+        assert_eq!(source_url(),format!("{REPOSITORY}/tree/v{VERSION}"));
+        assert_eq!(license_url(),format!("{REPOSITORY}/blob/v{VERSION}/LICENSE"));
     }
 }

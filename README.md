@@ -8,7 +8,8 @@
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.8.0-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.8.1-64748b?style=flat-square)
+[![Licencia GPL v3](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](LICENSE)
 ![Idiomas](https://img.shields.io/badge/idiomas-ES%20%7C%20EN-5573B3?style=flat-square)
 [![Windows CI](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml)
 ![Estado](https://img.shields.io/badge/estado-en%20validaci%C3%B3n-E8C176?style=flat-square)
@@ -29,6 +30,7 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 - [Arquitectura](#arquitectura)
 - [Pruebas y desarrollo](#pruebas-y-desarrollo)
 - [Limitaciones y seguridad](#limitaciones-y-seguridad)
+- [Licencia y código fuente](#licencia-y-código-fuente)
 - [Créditos](#créditos)
 
 ## Características
@@ -47,6 +49,15 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 | **Idiomas** | Español e inglés, seleccionables sin reiniciar. |
 | **Reconexión automática** | Detecta un nuevo proceso sin reactivar modificaciones automáticamente. |
 | **Diagnóstico** | Lecturas de validación, contador de escrituras y registro local de eventos. |
+
+### Novedades de la v0.8.1
+
+- Licencia GNU GPL versión 3, declarada en Cargo como `GPL-3.0-only` y visible en **Acerca de / About**.
+- Archivo LICENSE y avisos de licencias de dependencias incluidos en la distribución.
+- ZIP independiente con las fuentes del commit compilado, Cargo.lock, dependencias vendorizadas, configuración sin conexión y scripts de compilación.
+- SHA-256 de ambos archivos, enlaces al código fuente del tag y notas bilingües de Release desde `RELEASE_NOTES.md`.
+- Guía de SmartScreen; el ejecutable sigue sin firma Authenticode.
+- Sin cambios en el motor de recompensas, autorización, preferencias, reconexión o atajos de la v0.8.0.
 
 ### Novedades de la v0.8.0
 
@@ -118,7 +129,7 @@ Consultá el [historial de cambios](CHANGELOG.md) para conocer las versiones ant
 | Steam Build ID | `27109489` |
 | Versión del menú del juego | `1.0.2.0` |
 | Proceso | `FFRS-Win64-Shipping.exe` |
-| Trainer | `0.8.0` — en validación |
+| Trainer | `0.8.1` — en validación |
 
 <details>
 <summary>Huella SHA-256 compatible</summary>
@@ -188,15 +199,40 @@ La primera compilación requiere conexión para descargar dependencias. El train
 
 ### Descargas desde GitHub
 
-Tras validar y publicar una Release, el ZIP de Windows x64 contiene el ejecutable independiente, los dos README y el historial. No requiere Rust para ejecutarlo. Consultá [Releases](https://github.com/valtanders/ResonanceTrainer/releases) y verificá que el juego coincida con la build compatible.
+Tras validar y publicar una [Release](https://github.com/valtanders/ResonanceTrainer/releases), elegí los archivos de la misma versión:
+
+| Archivo | Contenido |
+| :--- | :--- |
+| `ResonanceTrainer-v0.8.1-windows-x64.zip` | Ejecutable independiente, README, CHANGELOG, LICENSE, notas de Release, SOURCE.txt y avisos de licencias de dependencias. |
+| `ResonanceTrainer-v0.8.1-source.zip` | Código del commit exacto, Cargo.lock, scripts, LICENSE, vendor y configuración Cargo sin conexión. |
+| `SHA256SUMS.txt` | Huellas SHA-256 de los dos ZIP. |
+
+El ejecutable no requiere Rust para funcionar. Verificá que el juego coincida con la build compatible.
 
 El archivo `SHA256SUMS.txt` acompaña al ZIP para comprobar su integridad. En PowerShell:
 
 ```powershell
-Get-FileHash .\ResonanceTrainer-v0.8.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v0.8.1-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v0.8.1-source.zip -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
 ```
 
-Compará el hash con el correspondiente a ese ZIP. La comprobación SHA-256 no equivale a una firma digital ni acredita el origen por sí sola. El ejecutable aún no está firmado con Authenticode.
+Compará **cada** huella con su nombre en SHA256SUMS.txt. No ejecutes un archivo si el hash difiere o no podés confirmar su procedencia. La comprobación SHA-256 confirma integridad respecto a la referencia, no una firma digital ni autenticidad por sí sola.
+
+#### Microsoft Defender SmartScreen
+
+El ejecutable aún no está firmado con Authenticode. SmartScreen puede mostrar una advertencia de editor desconocido cuando se descarga un programa sin reputación establecida. No es una garantía de seguridad ni una detección concluyente de malware. Descargá sólo desde el repositorio oficial, verificá las huellas y analizá el archivo con las protecciones de Windows. Si tenés dudas, revisá y compilá el código fuente por tu cuenta. No desactives SmartScreen, Defender ni otras protecciones. Más información: [Documentación de Microsoft](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation).
+
+#### Compilar desde el paquete de fuentes sin descargar crates
+
+Descomprimí el ZIP de fuentes completo. Con Rust estable, el target Windows x64 y el SDK/MSVC ya instalados, ejecutá:
+
+```cmd
+cargo test --locked --offline --target x86_64-pc-windows-msvc
+cargo build --locked --offline --release --target x86_64-pc-windows-msvc
+```
+
+La configuración `.cargo/config.toml` apunta a las dependencias entregadas en `vendor/`. No elimines esas carpetas. La instalación inicial del propio toolchain o SDK es independiente y puede requerir Internet.
 
 ## Cómo usarlo
 
@@ -258,7 +294,7 @@ Las teclas funcionan en segundo plano, incluso mientras el trainer está minimiz
 
 ## Configuración y diagnóstico
 
-El botón **Acerca de** muestra la versión, la build compatible y los enlaces a GitHub; no envía datos ni modifica la partida. La conexión a Internet sólo se usa al abrir voluntariamente un enlace en el navegador.
+El botón **Acerca de** muestra la versión, licencia, build compatible y enlaces a GitHub, incluido el código del tag de esa versión; no envía datos ni modifica la partida. La conexión a Internet sólo se usa al abrir voluntariamente un enlace en el navegador.
 
 El selector de idioma se encuentra junto a Vista compacta y Siempre visible. El cambio de idioma no aplica ni desactiva multiplicadores, conserva la sesión y se guarda igual que las demás preferencias. Los avisos del sistema operativo pueden conservar su propio idioma.
 
@@ -294,6 +330,9 @@ ResonanceTrainer/
 ├── build.rs          # Recursos de Windows
 ├── assets/           # Icono original (PNG, ICO y RGBA)
 ├── .github/workflows/windows.yml # CI y Release en borrador
+├── scripts/           # Empaquetado y pruebas de distribución
+├── LICENSE            # GNU GPL v3
+├── RELEASE_NOTES.md   # Notas de Release bilingües
 ├── Compilar.bat      # Pruebas y compilación automatizadas
 ├── CHANGELOG.md      # Historial de cambios
 ├── PRUEBAS.md        # Plan de regresión
@@ -341,7 +380,8 @@ El proyecto incluye pruebas unitarias de firmas, desplazamientos RIP, cálculo s
 | v0.6.1: corrección de restauración F11 | Validado por el usuario en Windows |
 | v0.7.0: idiomas y persistencia | Todas las pruebas funcionales confirmadas por el usuario; defecto visual en indicadores |
 | v0.7.1: indicadores de estado | Todas las pruebas confirmadas en Windows |
-| v0.8.0: distribución e identidad | Pendiente de compilación y validación de CI |
+| v0.8.0: distribución e identidad | Pruebas locales, CI y Release en borrador confirmadas por el usuario |
+| v0.8.1: licenciamiento y distribución | Pendiente de compilación Windows y ejecución de CI |
 
 Seguí el [plan de pruebas](PRUEBAS.md) antes de promover una nueva versión a estable.
 
@@ -354,7 +394,7 @@ Antes de integrar cambios, ejecutá las pruebas y verificá que la aplicación f
 
 ### Integración continua y releases
 
-El workflow [Windows x64 CI and release](.github/workflows/windows.yml) se ejecuta sobre pushes en `develop` y `main`, pull requests hacia esas ramas y ejecución manual. Usa Rust estable, ejecuta las pruebas con `--locked`, compila para `x86_64-pc-windows-msvc` y comprueba los metadatos del EXE. El ZIP y su checksum quedan disponibles como artefacto del run durante 14 días, sujeto a la configuración de GitHub.
+El workflow [Windows x64 CI and release](.github/workflows/windows.yml) se ejecuta sobre pushes en `develop` y `main`, pull requests hacia esas ramas y ejecución manual. Usa Rust estable, ejecuta las pruebas con `--locked`, compila para `x86_64-pc-windows-msvc` y comprueba los metadatos del EXE. El workflow comprueba LICENSE y las notas, exporta el commit con git archive, conserva las dependencias con cargo vendor y valida su resolución offline. Ejecuta también las pruebas de empaquetado en Python. Ambos ZIP, SHA256SUMS.txt y RELEASE_NOTES.md quedan disponibles como artefacto durante 14 días, sujeto a la configuración de GitHub.
 
 Para generar la Release en borrador:
 
@@ -364,11 +404,11 @@ Para generar la Release en borrador:
 4. Desde `main`, creá y publicá el tag que corresponda al valor de Cargo:
 
 ```cmd
-git tag -a v0.8.0 -m "Resonance Trainer v0.8.0"
-git push origin v0.8.0
+git tag -a v0.8.1 -m "Resonance Trainer v0.8.1"
+git push origin v0.8.1
 ```
 
-El flujo comprueba que el tag coincide con Cargo y pertenece a `main`. Sólo si pasan las pruebas crea una Release en borrador con el ZIP y SHA-256. Revisá los archivos y notas, definí la licencia del proyecto y publicá manualmente cuando estés conforme. Este flujo no sobrescribe una Release ya existente. Si GitHub rechaza el paso de creación, verificá los permisos de Actions en el repositorio; el job de build sólo necesita lectura, y el de release tiene permiso de escritura de contenidos.
+El flujo comprueba que el tag coincide con Cargo y pertenece a `main`. Sólo si pasan las pruebas crea una Release en borrador con ambos ZIP, SHA-256 y la descripción de RELEASE_NOTES.md. Revisá las notas, archivos de licencia y fuentes antes de publicar manualmente. Actualizá RELEASE_NOTES.md junto con Cargo.toml en cada versión futura. Las dependencias vendorizadas y los avisos de terceros se incluyen como parte de la distribución; revisá sus condiciones antes de publicar. Este flujo no sobrescribe una Release ya existente. Si GitHub rechaza el paso de creación, verificá los permisos de Actions en el repositorio; el job de build sólo necesita lectura, y el de release tiene permiso de escritura de contenidos.
 
 ## Limitaciones y seguridad
 
@@ -381,6 +421,16 @@ El flujo comprueba que el tag coincide con Cargo y pertenece a `main`. Sólo si 
 - La restauración se intenta al desactivar, desconectar o cerrar normalmente. Una restauración no confirmada requiere reiniciar el juego. Un cierre forzado no garantiza restauración. Reiniciar descarta cambios en memoria pero **no revierte las recompensas ya obtenidas**.
 - No está garantizada la compatibilidad con nuevas builds de Steam.
 
+## Licencia y código fuente
+
+Este proyecto se distribuye bajo la [GNU General Public License, versión 3](LICENSE), identificador SPDX `GPL-3.0-only`. Los paquetes de distribución incluyen LICENSE y avisos de licencias de terceros. Sus componentes conservan sus respectivas licencias.
+
+- [Código del tag v0.8.1](https://github.com/valtanders/ResonanceTrainer/tree/v0.8.1).
+- El ZIP de fuentes correspondiente al ejecutable se distribuye junto al ZIP binario en [Releases](https://github.com/valtanders/ResonanceTrainer/releases/tag/v0.8.1).
+- El archivo SOURCE.txt del ZIP binario indica dónde obtener ese paquete.
+
+No se distribuyen archivos, arte ni música del juego.
+
 ## Créditos
 
 - Katzy: tabla Cheat Engine v1.36 para Steam 1.0.2.0, build 27109489 (referencia técnica para contrastar firmas).
@@ -388,5 +438,3 @@ El flujo comprueba que el tag coincide con Cargo y pertenece a `main`. Sólo si 
 - [Rust](https://www.rust-lang.org/), [egui](https://github.com/emilk/egui) y sus dependencias.
 
 Implementación propia en Rust. No se redistribuyen las tablas de referencia, sus scripts ni ejecutables del juego.
-
-La licencia del proyecto queda pendiente de definición por su propietario.

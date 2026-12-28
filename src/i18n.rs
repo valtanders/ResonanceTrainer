@@ -92,6 +92,8 @@ fn render(template: &str, values: &[&str], depth: usize) -> Option<String> {
 const TEXTS: &[(&str, &str)] = &[
     ("Idioma", "Language"),
     ("Acerca de", "About"),
+    ("Código fuente de esta versión", "Source code for this version"),
+    ("Licencia:", "License:"),
     ("Trainer externo para FINAL FANTASY RESONANCE.", "Standalone trainer for FINAL FANTASY RESONANCE."),
     ("Proyecto independiente, no afiliado a Square Enix ni a Valve.", "Independent project, not affiliated with Square Enix or Valve."),
     ("Usá una copia del guardado y únicamente en tu partida local.", "Back up your save and use only in your own local game."),

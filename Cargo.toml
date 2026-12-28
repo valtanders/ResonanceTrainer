@@ -1,7 +1,8 @@
 [package]
 name = "resonance-trainer"
-version = "0.8.0"
+version = "0.8.1"
 edition = "2021"
+license = "GPL-3.0-only"
 repository = "https://github.com/valtanders/ResonanceTrainer"
 description = "Trainer externo experimental para FFRS Steam, build 27109489"
 
