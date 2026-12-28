@@ -3,6 +3,8 @@ mod pattern;
 mod profile;
 mod rewards;
 mod settings;
+mod saved_profiles;
+#[cfg(all(windows,target_pointer_width="64"))] mod profiles_ui;
 mod i18n;
 mod hotkey_config;
 mod hotkey_state;
@@ -20,7 +22,7 @@ mod diagnostics;
 #[cfg(all(windows,target_pointer_width="64"))]
 mod gui {
     use super::{theme as t,engine::Report,profile,rewards::scale_rate,settings::{self,Preferences,Selection,PRESETS},diagnostics,session::{Command,Event,worker},session_view::SessionView,hotkey_config::{HotkeyConfig,ACTION_LABELS,MOD_NAMES},hotkey_state::{self,Registration,Shared},hotkeys::Service};
-    use super::{branding,i18n::{Language,tr,message}};
+    use super::{branding,profiles_ui::ProfileEditor,i18n::{Language,tr,message}};
     use eframe::egui;
     use raw_window_handle::{HasWindowHandle,RawWindowHandle};
     use std::{sync::mpsc::{self,Sender,Receiver},thread,time::{Duration,Instant}};
@@ -37,6 +39,7 @@ mod gui {
         hotkey_state:Shared,hotkey_service:Option<Service>,hotkey_draft:HotkeyConfig,
         hotkey_error:String,
         about_open:bool,about_icon:egui::TextureHandle,
+        profiles:ProfileEditor,
     }
     impl App{
         fn new(cc:&eframe::CreationContext<'_>,preferences:Preferences,save_status:String)->Self{
@@ -58,7 +61,8 @@ mod gui {
                 notice:"Abrí el juego y elegí Detectar.".into(),busy:false,
                 polling:false,session:SessionView::default(),dirty:false,last_change:Instant::now(),last_save_attempt:None,
                 save_status,log_error:String::new(),hotkey_state,hotkey_service,
-                hotkey_draft:preferences.hotkeys,hotkey_error,about_open:false,about_icon}
+                hotkey_draft:preferences.hotkeys,hotkey_error,about_open:false,about_icon,
+                profiles:ProfileEditor::new()}
         }
         fn command(&mut self,c:Command){
             if self.tx.send(c).is_err(){
@@ -204,6 +208,7 @@ mod gui {
                     self.notice="Perfil normal seleccionado. Pulsá Aplicar o Desactivar todo para restaurar.".into();
                 }
             });
+            self.profiles.show(ui,&mut self.preferences);
             let compact=self.preferences.compact||ui.available_width()<750.0;
             let known=self.session.fresh(Instant::now());
             let values=self.report.active;
@@ -258,14 +263,20 @@ mod gui {
                 if !self.hotkey_error.is_empty(){ui.colored_label(t::AMBER,message(lang,&self.hotkey_error));}
                 egui::CollapsingHeader::new(tr(lang,"Configurar teclas")).id_salt("hotkey_config").default_open(!configured).show(ui,|ui|{
                     ui.checkbox(&mut self.hotkey_draft.enabled,tr(lang,"Habilitar atajos globales"));
-                    t::muted(ui,tr(lang,"F6–F8 (por defecto) sólo cambian las casillas; Aplicar confirma los valores. Las combinaciones registradas pueden ser consumidas por Windows aunque otra app tenga el foco."));
+                    t::muted(ui,tr(lang,"F6–F8 (por defecto) sólo cambian las casillas; Aplicar confirma los valores. F1–F11 admiten modificadores opcionales. Letras y números requieren Ctrl o Alt; evitá combinaciones de edición o de otras aplicaciones."));
                     for (i,label) in ACTION_LABELS.iter().enumerate(){
                         ui.push_id(("hotkey",i),|ui|{
-                            ui.strong(tr(lang,label));
+                            ui.horizontal_wrapped(|ui|{
+                                ui.strong(tr(lang,label));
+                                t::muted(ui,self.preferences.hotkeys.bindings[i].label());
+                            });
                             ui.horizontal_wrapped(|ui|{
                                 let binding=&mut self.hotkey_draft.bindings[i];
-                                egui::ComboBox::from_id_salt("key").selected_text(format!("F{}",binding.key)).show_ui(ui,|ui|{
-                                    for key in 1..=11{ui.selectable_value(&mut binding.key,key,format!("F{key}"));}
+                                egui::ComboBox::from_id_salt("key").selected_text(binding.key_label()).show_ui(ui,|ui|{
+                                    for key in (1u8..=11).chain(b'A'..=b'Z').chain(b'0'..=b'9'){
+                                        let label=super::hotkey_config::Binding{key,modifiers:0}.key_label();
+                                        ui.selectable_value(&mut binding.key,key,label);
+                                    }
                                 });
                                 egui::ComboBox::from_id_salt("mods").selected_text(tr(lang,MOD_NAMES[binding.modifiers as usize])).show_ui(ui,|ui|{
                                     for (value,name) in MOD_NAMES.iter().enumerate(){ui.selectable_value(&mut binding.modifiers,value as u8,tr(lang,name));}
@@ -287,7 +298,7 @@ mod gui {
                     let validation=self.hotkey_draft.validate();
                     if let Err(ref e)=validation{ui.colored_label(t::AMBER,message(lang,e));}
                     ui.horizontal_wrapped(|ui|{
-                        let can_save=validation.is_ok()&&self.hotkey_service.is_some();
+                        let can_save=validation.is_ok()&&self.hotkey_service.is_some()&&self.hotkey_draft!=self.preferences.hotkeys;
                         if ui.add_enabled(can_save,t::primary(tr(lang,"Guardar configuración de teclas"))).clicked(){
                             self.preferences.hotkeys=self.hotkey_draft;
                             shared.update_registration(self.hotkey_draft);
@@ -297,6 +308,9 @@ mod gui {
                         if ui.button(tr(lang,"Restablecer teclas")).clicked(){
                             let enabled=self.hotkey_draft.enabled;
                             self.hotkey_draft=HotkeyConfig{enabled,..HotkeyConfig::default()};
+                        }
+                        if ui.add_enabled(self.hotkey_draft!=self.preferences.hotkeys,egui::Button::new(tr(lang,"Cancelar cambios"))).clicked(){
+                            self.hotkey_draft=self.preferences.hotkeys;
                         }
                         if ui.add_enabled(configured&&self.hotkey_service.is_some(),egui::Button::new(tr(lang,"Reintentar registro"))).clicked(){
                             shared.update_registration(self.preferences.hotkeys);

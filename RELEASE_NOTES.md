@@ -1,39 +1,39 @@
-## Resonance Trainer v0.8.1
+## Resonance Trainer v0.9.0
 
 ### English
 
-This release focuses on licensing, documentation and transparent distribution. The reward engine, hotkeys, preferences, session authorization and reconnection are unchanged from v0.8.0.
+This release adds advanced personalization while keeping the validated reward engine, session consent, reconnection and distribution process from v0.8.1.
 
-- GNU GPL version 3 license (GPL-3.0-only), also visible in About.
-- Release archives contain the license, documentation and third-party license notices.
-- Separate corresponding-source ZIP from the exact release commit, with Cargo.lock, vendored Rust dependencies, offline Cargo configuration and build scripts.
-- SHA-256 checksums for both release archives.
-- Automated bilingual release notes prepared from this file.
-- SmartScreen and download-verification guidance.
+- Create, load, update, rename and delete up to 32 custom reward profiles.
+- Each profile stores the independent EXP, Gil and MRP values and checkboxes. Loading a profile never applies it automatically.
+- Profile changes are stored separately in profiles.txt; unreadable data is not overwritten.
+- Extended global shortcuts: F1–F11, A–Z and top-row 0–9. Letters and digits require Ctrl or Alt, with optional Shift. Existing shortcut mappings are preserved.
+- Discard unsaved shortcut edits, restore F6–F11 defaults, and view current registrations.
+- Spanish and English, compact and full layouts, and existing quick presets remain available.
 
-**Compatibility:** Windows x64, Steam build 27109489. EXP, Gil and MRP multipliers for use only in your own local game. Back up your save first.
+**Compatibility:** Windows x64, Steam build 27109489. Back up your save and use only in your own local game.
 
-**Downloads:** the Windows ZIP includes ResonanceTrainer.exe. The source ZIP contains the source and dependencies to build it. Compare each ZIP's SHA-256 with the appropriate entry in SHA256SUMS.txt. The program is not Authenticode-signed; SmartScreen may show an unknown-publisher warning. Verify the source and do not disable Windows protections.
+**Downloads:** the Windows ZIP contains ResonanceTrainer.exe, documentation and notices. The source ZIP includes the corresponding source, Cargo.lock and vendored dependencies. Verify both ZIPs with SHA256SUMS.txt. The executable is not Authenticode-signed; SmartScreen may display a warning. Verify provenance and keep Windows protections enabled.
 
-- [Source at tag v0.8.1](https://github.com/valtanders/ResonanceTrainer/tree/v0.8.1)
-- [GPL v3 license](https://github.com/valtanders/ResonanceTrainer/blob/v0.8.1/LICENSE)
+- [Source at tag v0.9.0](https://github.com/valtanders/ResonanceTrainer/tree/v0.9.0)
+- [GPL v3 license](https://github.com/valtanders/ResonanceTrainer/blob/v0.9.0/LICENSE)
 
 ### Español
 
-Esta actualización se centra en el licenciamiento, la documentación y la distribución transparente. El motor de recompensas, los atajos, las preferencias, la autorización por sesión y la reconexión siguen sin cambios respecto de la v0.8.0.
+Esta versión incorpora personalización avanzada y conserva el motor de recompensas, el consentimiento por sesión, la reconexión y la distribución validados en la v0.8.1.
 
-- Licencia GNU GPL versión 3 (GPL-3.0-only), también visible en Acerca de.
-- Paquetes con licencia, documentación y avisos de licencias de terceros.
-- ZIP independiente con código fuente del commit exacto, Cargo.lock, dependencias Rust vendorizadas, configuración Cargo sin conexión y scripts de compilación.
-- Comprobaciones SHA-256 para los dos paquetes.
-- Notas de Release bilingües generadas desde este archivo.
-- Guía sobre SmartScreen y verificación de descargas.
+- Creá, cargá, actualizá, renombrá y eliminá hasta 32 perfiles de recompensas.
+- Cada perfil conserva valores independientes de EXP, Gil y PD/MRP, además de sus casillas. Cargar no aplica automáticamente.
+- Los perfiles se guardan en profiles.txt, separado de las preferencias. No se sobrescriben archivos que no se pudieron leer.
+- Atajos globales ampliados: F1–F11, A–Z y 0–9 de la fila superior. Las letras y números requieren Ctrl o Alt, con Shift opcional. Se conservan las asignaciones anteriores.
+- Cancelá cambios de teclas sin guardar, restablecé F6–F11 y consultá las asignaciones actuales.
+- Se mantienen español/inglés, vistas compacta y completa y perfiles rápidos.
 
-**Compatibilidad:** Windows x64, Steam build 27109489. Multiplicadores EXP, Gil y PD/MRP para uso únicamente en tu partida local. Hacé una copia de tu guardado antes de usarlos.
+**Compatibilidad:** Windows x64, Steam build 27109489. Hacé una copia del guardado y usá el trainer únicamente en tu propia partida local.
 
-**Descargas:** el ZIP de Windows incluye ResonanceTrainer.exe. El ZIP de fuentes incluye el código y dependencias necesarios para compilarlo. Compará el SHA-256 de cada ZIP con la entrada correspondiente de SHA256SUMS.txt. El ejecutable no tiene firma Authenticode; SmartScreen puede mostrar una advertencia de editor desconocido. Verificá la procedencia y no desactives las protecciones de Windows.
+**Descargas:** el ZIP de Windows incluye ResonanceTrainer.exe, documentación y avisos. El ZIP de fuentes incluye el código correspondiente, Cargo.lock y las dependencias vendorizadas. Verificá ambos ZIP con SHA256SUMS.txt. El ejecutable no tiene firma Authenticode; SmartScreen puede mostrar una advertencia. Verificá la procedencia y mantené las protecciones de Windows habilitadas.
 
-- [Código fuente del tag v0.8.1](https://github.com/valtanders/ResonanceTrainer/tree/v0.8.1)
-- [Licencia GPL v3](https://github.com/valtanders/ResonanceTrainer/blob/v0.8.1/LICENSE)
+- [Código fuente del tag v0.9.0](https://github.com/valtanders/ResonanceTrainer/tree/v0.9.0)
+- [Licencia GPL v3](https://github.com/valtanders/ResonanceTrainer/blob/v0.9.0/LICENSE)
 
-**Full Changelog / Historial completo:** https://github.com/valtanders/ResonanceTrainer/compare/v0.8.0...v0.8.1
+**Full Changelog / Historial completo:** https://github.com/valtanders/ResonanceTrainer/compare/v0.8.1...v0.9.0

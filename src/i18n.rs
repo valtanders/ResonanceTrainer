@@ -47,9 +47,17 @@ fn english(source: &str, depth: usize) -> String {
 }
 fn is_key(prefix: &str) -> bool {
     let mut parts = prefix.rsplit(" + ");
-    let valid_key = parts.next().and_then(|s| s.strip_prefix('F'))
-        .and_then(|s| s.parse::<u8>().ok()).is_some_and(|n| (1..=11).contains(&n));
-    valid_key && parts.all(|s| matches!(s, "Ctrl" | "Alt" | "Shift"))
+    let Some(key) = parts.next() else { return false; };
+    let function = key.strip_prefix('F').and_then(|s| s.parse::<u8>().ok())
+        .is_some_and(|n| (1..=11).contains(&n));
+    let character = key.len() == 1
+        && key.as_bytes().first().is_some_and(|b| b.is_ascii_uppercase() || b.is_ascii_digit());
+    let mut ctrl_or_alt = false;
+    for modifier in parts {
+        if !matches!(modifier, "Ctrl" | "Alt" | "Shift") { return false; }
+        ctrl_or_alt |= matches!(modifier, "Ctrl" | "Alt");
+    }
+    function || (character && ctrl_or_alt)
 }
 // Match the whole input, not an arbitrary substring. The delimiter following
 // each slot must be nonempty except for a trailing slot.
@@ -90,6 +98,34 @@ fn render(template: &str, values: &[&str], depth: usize) -> Option<String> {
 }
 
 const TEXTS: &[(&str, &str)] = &[
+    ("Perfiles personalizados", "Custom profiles"),
+    ("No se sobrescribirá el archivo de perfiles. Revisalo antes de reintentar.", "The profile file will not be overwritten. Check it before retrying."),
+    ("Reintentar lectura", "Retry loading"),
+    ("Perfil guardado:", "Saved profile:"),
+    ("Ninguno", "None"),
+    ("Cargar perfil", "Load profile"),
+    ("Nombre:", "Name:"),
+    ("Guardar como nuevo", "Save as new"),
+    ("Actualizar valores", "Update values"),
+    ("Renombrar perfil", "Rename profile"),
+    ("Perfil renombrado. Los valores guardados no cambian.", "Profile renamed. Saved values are unchanged."),
+    ("Eliminar perfil", "Delete profile"),
+    ("¿Eliminar el perfil seleccionado?", "Delete the selected profile?"),
+    ("Confirmar eliminación", "Confirm deletion"),
+    ("Cancelar", "Cancel"),
+    ("Cancelar cambios", "Discard changes"),
+    ("Perfil cargado. Pulsá Aplicar para activarlo.", "Profile loaded. Press Apply to activate it."),
+    ("Perfil guardado. No modifica recompensas.", "Profile saved. Rewards are unchanged."),
+    ("Perfil actualizado. No modifica recompensas.", "Profile updated. Rewards are unchanged."),
+    ("Perfil eliminado. La selección actual no cambia.", "Profile deleted. The current selection is unchanged."),
+    ("Guardar o cargar un perfil sólo afecta las preferencias; Aplicar sigue siendo necesario.", "Saving or loading a profile only affects preferences; Apply is still required."),
+    ("El nombre del perfil contiene caracteres de control.", "Profile names cannot contain control characters."),
+    ("El nombre del perfil debe tener entre 1 y 32 caracteres.", "Profile names must contain 1 to 32 characters."),
+    ("Ya existe un perfil con ese nombre.", "A profile with that name already exists."),
+    ("Se alcanzó el límite de 32 perfiles.", "The 32-profile limit has been reached."),
+    ("Perfil no encontrado.", "Profile not found."),
+    ("Formato de perfiles desconocido.", "Unknown profile format."),
+    ("El archivo de perfiles supera el tamaño permitido.", "The profile file exceeds the allowed size."),
     ("Idioma", "Language"),
     ("Acerca de", "About"),
     ("Código fuente de esta versión", "Source code for this version"),
@@ -137,7 +173,7 @@ const TEXTS: &[(&str, &str)] = &[
     ("Deshabilitar", "Disable"),
     ("Configurar teclas", "Configure hotkeys"),
     ("Habilitar atajos globales", "Enable global hotkeys"),
-    ("F6–F8 (por defecto) sólo cambian las casillas; Aplicar confirma los valores. Las combinaciones registradas pueden ser consumidas por Windows aunque otra app tenga el foco.", "F6–F8 (by default) only toggle selections; Apply confirms the values. Windows may consume registered shortcuts even when another app has focus."),
+    ("F6–F8 (por defecto) sólo cambian las casillas; Aplicar confirma los valores. F1–F11 admiten modificadores opcionales. Letras y números requieren Ctrl o Alt; evitá combinaciones de edición o de otras aplicaciones.", "F6–F8 (by default) only toggle selections; Apply confirms the values. F1–F11 support optional modifiers. Letters and digits require Ctrl or Alt; avoid editing and other application shortcuts."),
     ("Configuración nueva aún no guardada.", "New configuration not saved yet."),
     ("Desactivado", "Disabled"),
     ("Registrando…", "Registering…"),
@@ -244,6 +280,10 @@ const TEXTS: &[(&str, &str)] = &[
 ];
 
 const TEMPLATES: &[(&str, &str)] = &[
+    ("Perfil guardado: EXP ×{} · Gil ×{} · PD ×{}", "Saved profile: EXP ×{} · Gil ×{} · MRP ×{}"),
+    ("No se pudieron leer los perfiles: {}", "Could not read profiles: {t}"),
+    ("No se pudieron guardar los perfiles: {}", "Could not save profiles: {t}"),
+    ("Letras y números requieren Ctrl o Alt: {}", "Letters and digits require Ctrl or Alt: {t}"),
     ("{} — sesión bloqueada hasta reiniciar el juego.", "{t} — session blocked until the game is restarted."),
     ("Armado ×{}", "Armed ×{}"),
     ("En espera ×{}", "Pending ×{}"),
@@ -314,6 +354,14 @@ mod tests {
         assert_eq!(message(Language::Spanish, original), original);
         assert_eq!(tr(Language::English, "Aplicar / actualizar"), "Apply / update");
         assert_eq!(message(Language::English, "Clase de combate: resuelta · Relecturas: 3"), "Combat class: resolved · Re-reads: 3");
+    }
+    #[test]
+    fn named_profiles_and_extended_shortcuts_translate() {
+        assert_eq!(tr(Language::English, "Perfiles personalizados"), "Custom profiles");
+        assert_eq!(message(Language::English, "Perfil guardado: EXP ×5 · Gil ×1 · PD ×2"), "Saved profile: EXP ×5 · Gil ×1 · MRP ×2");
+        assert_eq!(message(Language::English, "Ctrl + E: Marcar / desmarcar EXP marcado (sólo selección; pulsá Aplicar para escribir)."), "Ctrl + E: EXP enabled (selection only; press Apply to write).");
+        assert_eq!(message(Language::English, "Alt + Shift + 5: Aplicar bloqueado. Detectá el juego y confirmá la copia en esta sesión."), "Alt + Shift + 5: Apply blocked. Detect the game and confirm the backup for this session.");
+        assert_eq!(message(Language::English, "Letras y números requieren Ctrl o Alt: Marcar / desmarcar PD"), "Letters and digits require Ctrl or Alt: Toggle MRP selection");
     }
     #[test]
     fn nested_errors_and_shortcuts() {

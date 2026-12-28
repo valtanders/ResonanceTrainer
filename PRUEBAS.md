@@ -1,11 +1,11 @@
-# Plan de regresión — v0.8.1
+# Plan de regresión — v0.9.0
 
 Usá una copia del guardado y la misma build 27109489. No uses otros mods de recompensas y no cambies dificultad. No probar todos los valores de una vez: primero valida ×2 y luego, en una partida de prueba, ×5 y ×10.
 
 ## A. Compilación
 
 - [ ] Ejecutar `Compilar.bat`; comprobar que las pruebas unitarias y la compilación terminan sin errores.
-- [ ] Confirmar que la ventana muestra v0.8.1.
+- [ ] Confirmar que la ventana muestra v0.9.0.
 
 El BAT ejecuta `cargo test` en Windows x64. En esta entrega no se ha podido ejecutar Rust/Cargo. Si falla, copiar el mensaje de error completo, sin usar un ejecutable viejo.
 
@@ -96,7 +96,7 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 
 ## G. Idiomas y persistencia (nuevo)
 
-- [ ] Abrir la v0.8.1 con preferencias de la v0.8.0: conserva el idioma, perfil, casillas, vista y atajos. Si las preferencias proceden de v0.6.1, inicia en español.
+- [ ] Abrir la v0.9.0 con preferencias de la v0.8.1: conserva el idioma, perfil, casillas, vista y atajos. Si las preferencias proceden de v0.6.1, inicia en español.
 - [ ] Sin detectar el juego, elegir English: título de secciones, botones, casillas, mensajes de conexión, acciones fijas y configuración de atajos aparecen en inglés.
 - [ ] Expandir Diagnostics y Configure hotkeys, alternar a Español y de vuelta a English: las secciones siguen abiertas y los controles conservan sus valores.
 - [ ] Cambiar el idioma en vista compacta y completa; verificar que sliders, textos y botones no se superponen y que todas las acciones sigan accesibles.
@@ -122,20 +122,20 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 
 - [ ] Ejecutar Compilar.bat: Cargo actualiza Cargo.lock, compila recursos nativos y pasa las pruebas, incluidas las de icono y traducción.
 - [ ] Verificar icono original del EXE en Explorador de archivos, en la ventana y en la barra de tareas.
-- [ ] En Propiedades > Detalles del EXE: Producto Resonance Trainer, versión de producto 0.8.1 y versión de archivo 0.8.1.0.
+- [ ] En Propiedades > Detalles del EXE: Producto Resonance Trainer, versión de producto 0.9.0 y versión de archivo 0.9.0.0.
 - [ ] Abrir Acerca de en español e inglés; confirmar nombre, versión, build Steam, icono y textos completos. Cerrar con botón y con X; no debe cambiar selección ni consentimiento.
 - [ ] Seguir los enlaces GitHub a repositorio, Releases y reporte de problema; verificar destino en navegador (no se requiere crear un issue).
 - [ ] Comprobar Acerca de en compacto, completo y Siempre visible, y abrir/cerrar con multiplicadores armados; revisar que la selección y motor no se modifiquen.
 - [ ] Confirmar puntos de estado, F6–F11, reconexión y multiplicadores, con una batalla de referencia y copia de guardado.
 - [ ] Subir cambios a develop, incluyendo Cargo.lock; comprobar que GitHub Actions ejecuta pruebas, compila y valida metadatos.
 - [ ] Descargar el artefacto Windows de GitHub Actions; descomprimir y comprobar el ejecutable y documentación; comparar SHA-256 del ZIP con SHA256SUMS.txt.
-- [ ] Sólo tras validar en develop, integrar a main y subir tag v0.8.1. Verificar que se crea una Release en borrador con el ZIP y checksum después del build exitoso.
+- [ ] Sólo tras validar en develop, integrar a main y subir tag v0.9.0. Verificar que se crea una Release en borrador con el ZIP y checksum después del build exitoso.
 - [ ] Revisar la Release, licencia y notas antes de publicarla manualmente.
 
-## J. Licencia y fuentes (v0.8.1)
+## J. Licencia y fuentes (v0.9.0)
 
 - [ ] Actualizar develop y verificar que LICENSE sigue intacto y Cargo.toml declara GPL-3.0-only.
-- [ ] Compilar: verificar v0.8.1 y las pruebas Rust, sin modificar comportamiento de las recompensas.
+- [ ] Compilar: verificar v0.9.0 y las pruebas Rust, sin modificar comportamiento de las recompensas.
 - [ ] Acerca de / About muestra la licencia y los enlaces a las fuentes y LICENSE del tag (el tag nuevo aún no existe antes de publicarlo).
 - [ ] GitHub Actions ejecuta Python packaging tests, compila, valida metadatos y resuelve Cargo offline desde vendor usando una caché nueva.
 - [ ] Descargar el artefacto; verificar ambas huellas SHA-256.
@@ -143,9 +143,24 @@ Si da error de conexión, el registro debe mostrar el aviso. No intentes forzar 
 - [ ] ZIP de fuentes contiene LICENSE, Cargo.toml, Cargo.lock, build.rs, src, assets, vendor, .cargo/config.toml y archivos .cargo-checksum.json.
 - [ ] Descomprimir fuentes y ejecutar cargo test y cargo build con --locked --offline usando el toolchain ya instalado.
 - [ ] Verificar que los avisos de terceros son accesibles y revisar las condiciones de sus licencias antes de publicar.
-- [ ] Después de validar develop, integrar main y publicar el tag v0.8.1. Verificar borrador con ambos ZIP, checksums y las notas personalizadas de RELEASE_NOTES.md; no publicar hasta revisar.
+- [ ] Después de validar develop, integrar main y publicar el tag v0.9.0. Verificar borrador con ambos ZIP, checksums y las notas personalizadas de RELEASE_NOTES.md; no publicar hasta revisar.
 - [ ] Confirmar que SmartScreen se documenta como advertencia de reputación, sin firma Authenticode ni instrucciones para desactivar protecciones.
 
-## K. Criterio de aceptación
+## K. Perfiles personalizados y atajos ampliados (v0.9.0)
 
-Dar por validada la v0.8.1 sólo cuando compile correctamente, las pruebas unitarias pasen, se repitan las recompensas de la versión previa, la reconexión no reactive escrituras sin confirmación y ambas vistas mantengan el control de la sesión. Conservar v0.8.0 como versión de retorno hasta entonces. Si el estado armado no coincide con el resultado, enviar una captura y las líneas del registro de la misma sesión, sin afirmar que las escrituras acreditaron las recompensas.
+- [ ] La migración conserva settings.txt y las asignaciones F6–F11 o las configuradas anteriormente. Si no existe profiles.txt, la lista de perfiles está vacía.
+- [ ] Crear un perfil con EXP ×5 marcado, Gil ×25 desmarcado, PD ×2 marcado. Cambiar los tres valores; elegir el perfil en la lista sin pulsar Cargar no cambia los controles. Cargar restaura los tres valores y las casillas, sin solicitar escrituras.
+- [ ] Crear un segundo perfil y comprobar que ambos persisten tras cerrar/reabrir; no se activan multiplicadores al iniciar.
+- [ ] Rechazar nombres vacíos o duplicados (incluidas diferencias de mayúsculas); probar nombre con acentos. Actualizar valores de un perfil y renombrarlo por separado (el nombre no cambia los valores guardados), sin alterar el otro.
+- [ ] Cancelar una eliminación; después confirmar, comprobar que no altera la selección actual; cerrar/reabrir para verificar persistencia.
+- [ ] Con el trainer desconectado, respaldar profiles.txt y poner un formato inválido de prueba. El panel debe bloquear edición sin alterar el archivo; restaurar la copia y pulsar Reintentar lectura.
+- [ ] Reasignar, por ejemplo, EXP a Ctrl+Shift+E y Gil a Alt+Shift+5 (si Windows los admite). La configuración previa sigue vigente hasta Guardar configuración de teclas. Las nuevas teclas sólo cambian casillas; solicitar Aplicar requiere consentimiento de la sesión.
+- [ ] Rechazar letra/número sin Ctrl o Alt, y duplicar dos combinaciones. Verificar aviso sin sustituir registros existentes.
+- [ ] Probar Cancelar cambios y Restablecer teclas + Guardar configuración. F6–F11 vuelven a operar como antes. Cambiar una combinación, cerrar/reabrir y comprobar persistencia.
+- [ ] Probar F10 desactivar todo y F11 minimizar/restaurar con sus nuevas asignaciones y luego con las predeterminadas. Deshabilitar atajos libera las teclas.
+- [ ] Comprobar los nuevos paneles y avisos en español e inglés, modo compacto y completo.
+- [ ] Verificar que los cinco tests Python del empaquetador, incluida la regresión ZIP anterior a 1980, siguen pasando.
+
+## L. Criterio de aceptación
+
+Dar por validada la v0.9.0 sólo cuando compile correctamente, las pruebas unitarias pasen, se repitan las recompensas de la versión previa, la reconexión no reactive escrituras sin confirmación y ambas vistas mantengan el control de la sesión. Conservar v0.8.1 como versión de retorno hasta entonces. Si el estado armado no coincide con el resultado, enviar una captura y las líneas del registro de la misma sesión, sin afirmar que las escrituras acreditaron las recompensas.

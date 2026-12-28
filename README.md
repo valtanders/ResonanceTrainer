@@ -8,7 +8,7 @@
 [![egui](https://img.shields.io/badge/eframe%20%2F%20egui-0.31.1-5573B3?style=flat-square)](https://github.com/emilk/egui)
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows/)
 [![Steam](https://img.shields.io/badge/Steam-Build%2027109489-171A21?style=flat-square&logo=steam&logoColor=white)](https://store.steampowered.com/app/3259780/)
-![Version](https://img.shields.io/badge/version-0.8.1-64748b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.9.0-64748b?style=flat-square)
 [![Licencia GPL v3](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](LICENSE)
 ![Idiomas](https://img.shields.io/badge/idiomas-ES%20%7C%20EN-5573B3?style=flat-square)
 [![Windows CI](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/valtanders/ResonanceTrainer/actions/workflows/windows.yml)
@@ -25,6 +25,7 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 - [Compatibilidad](#compatibilidad)
 - [Instalación y compilación](#instalación-y-compilación)
 - [Cómo usarlo](#cómo-usarlo)
+- [Perfiles personalizados](#perfiles-personalizados)
 - [Atajos globales](#atajos-globales)
 - [Configuración y diagnóstico](#configuración-y-diagnóstico)
 - [Arquitectura](#arquitectura)
@@ -41,6 +42,8 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 | **Gil** | Multiplicador de dinero de ×1 a ×100. |
 | **PD / MRP** | Multiplicador de maestría, sujeto al límite del coeficiente del juego. |
 | **Perfiles rápidos** | ×1, ×2, ×5, ×10, ×25, ×50 y ×100. |
+| **Perfiles personalizados** | Hasta 32 perfiles con nombre, valores y casillas independientes. |
+| **Atajos globales** | F1–F11, A–Z y 0–9 con modificadores y validación de conflictos. |
 | **Vista compacta** | Reduce el tamaño de la ventana y apila los controles. |
 | **Siempre visible** | Mantiene el trainer sobre otras ventanas de escritorio. |
 | **Estado por canal** | Distingue selección sin aplicar, solicitud en espera y valor activo. |
@@ -49,6 +52,15 @@ Personalizá la progresión en tu partida mediante multiplicadores independiente
 | **Idiomas** | Español e inglés, seleccionables sin reiniciar. |
 | **Reconexión automática** | Detecta un nuevo proceso sin reactivar modificaciones automáticamente. |
 | **Diagnóstico** | Lecturas de validación, contador de escrituras y registro local de eventos. |
+
+### Novedades de la v0.9.0
+
+- Perfiles personalizados: guardar, cargar, actualizar (incluido renombrar) y eliminar con confirmación.
+- Hasta 32 perfiles, con valores EXP, Gil y PD independientes y sus casillas; cargar sólo cambia la selección.
+- Archivo `profiles.txt` separado, guardado tras cada cambio exitoso; no sobrescribe un archivo que no pudo leer.
+- Atajos ampliados: F1–F11 y letras/números con Ctrl o Alt, manteniendo F6–F11 como valores predeterminados.
+- Cancelación de un borrador de atajos y visualización de las combinaciones vigentes.
+- Sin cambios en firmas, cálculo de recompensas, autorización, reconexión ni empaquetador corregido de v0.8.1.
 
 ### Novedades de la v0.8.1
 
@@ -129,7 +141,7 @@ Consultá el [historial de cambios](CHANGELOG.md) para conocer las versiones ant
 | Steam Build ID | `27109489` |
 | Versión del menú del juego | `1.0.2.0` |
 | Proceso | `FFRS-Win64-Shipping.exe` |
-| Trainer | `0.8.1` — en validación |
+| Trainer | `0.9.0` — en validación |
 
 <details>
 <summary>Huella SHA-256 compatible</summary>
@@ -203,8 +215,8 @@ Tras validar y publicar una [Release](https://github.com/valtanders/ResonanceTra
 
 | Archivo | Contenido |
 | :--- | :--- |
-| `ResonanceTrainer-v0.8.1-windows-x64.zip` | Ejecutable independiente, README, CHANGELOG, LICENSE, notas de Release, SOURCE.txt y avisos de licencias de dependencias. |
-| `ResonanceTrainer-v0.8.1-source.zip` | Código del commit exacto, Cargo.lock, scripts, LICENSE, vendor y configuración Cargo sin conexión. |
+| `ResonanceTrainer-v0.9.0-windows-x64.zip` | Ejecutable independiente, README, CHANGELOG, LICENSE, notas de Release, SOURCE.txt y avisos de licencias de dependencias. |
+| `ResonanceTrainer-v0.9.0-source.zip` | Código del commit exacto, Cargo.lock, scripts, LICENSE, vendor y configuración Cargo sin conexión. |
 | `SHA256SUMS.txt` | Huellas SHA-256 de los dos ZIP. |
 
 El ejecutable no requiere Rust para funcionar. Verificá que el juego coincida con la build compatible.
@@ -212,8 +224,8 @@ El ejecutable no requiere Rust para funcionar. Verificá que el juego coincida c
 El archivo `SHA256SUMS.txt` acompaña al ZIP para comprobar su integridad. En PowerShell:
 
 ```powershell
-Get-FileHash .\ResonanceTrainer-v0.8.1-windows-x64.zip -Algorithm SHA256
-Get-FileHash .\ResonanceTrainer-v0.8.1-source.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v0.9.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\ResonanceTrainer-v0.9.0-source.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -239,7 +251,7 @@ La configuración `.cargo/config.toml` apunta a las dependencias entregadas en `
 1. Iniciá el juego desde Steam y cargá una partida de prueba.
 2. Abrí `ResonanceTrainer.exe` y pulsá **Detectar juego**.
 3. Esperá hasta que se muestre **Juego verificado**.
-4. Seleccioná un perfil rápido o ajustá individualmente EXP, Gil y PD/MRP.
+4. Seleccioná un perfil rápido, cargá un perfil personalizado o ajustá individualmente EXP, Gil y PD/MRP.
 5. Confirmá que hiciste una copia del guardado y pulsá **Aplicar / actualizar**.
 6. Esperá a que cada canal pase de **En espera** a **Armado** según su propia validación. Completá la batalla y revisá los resultados.
 7. Al terminar, pulsá **Desactivar todo** y **Desconectar** antes de cerrar el juego.
@@ -271,6 +283,17 @@ Prueba registrada en la v0.3.1, con combates equivalentes en la build objetivo:
 
 El PD puede variar por redondeo; la composición de enemigos, dificultad y bonificaciones naturales influyen en los resultados. Los valores no certifican las versiones posteriores ni los perfiles más altos.
 
+## Perfiles personalizados
+
+En **Recompensas de batalla**, expandí **Perfiles personalizados**.
+
+1. Ajustá los tres multiplicadores y sus casillas; por ejemplo EXP ×5 habilitado, Gil ×25 deshabilitado y PD ×2 habilitado.
+2. Escribí un nombre y elegí **Guardar como nuevo**. Los nombres admiten de 1 a 32 caracteres, sin caracteres de control; no se aceptan duplicados sin distinguir mayúsculas.
+3. Seleccioná un perfil guardado y pulsá **Cargar perfil**. Se recuperan valores y casillas, pero el juego no se modifica hasta **Aplicar / actualizar** o el atajo de aplicación.
+4. **Actualizar valores** guarda la selección actual en el perfil elegido; **Renombrar perfil** cambia sólo su nombre, conservando los valores guardados. Para eliminar, pulsá **Eliminar perfil** y confirmá.
+
+Se conservan hasta 32 perfiles. El perfil se guarda de inmediato cuando la operación se completa; **Guardar ahora** sigue guardando las preferencias corrientes, no sobrescribe perfiles. Eliminar un perfil no modifica ni la selección actual ni las recompensas activas. El selector no carga perfiles automáticamente, ni se activa uno al reiniciar. El archivo `profiles.txt` es independiente de `settings.txt`: si no existe, la lista inicia vacía; si no se puede leer, se bloquea su edición hasta solucionar el problema y reintentar. Usá una sola instancia del trainer al editar perfiles.
+
 ## Atajos globales
 
 En la sección **Atajos globales** del trainer, pulsá **Habilitar**. La migración desde versiones anteriores deja los atajos desactivados para no interceptar combinaciones de otras aplicaciones sin confirmación.
@@ -288,7 +311,7 @@ En la sección **Atajos globales** del trainer, pulsá **Habilitar**. La migraci
 
 F9 requiere conexión válida, consentimiento explícito en esa sesión y un reporte vigente. Si se reinicia el juego, el motor permanece desactivado hasta confirmar de nuevo. F10 no necesita consentimiento. No se repiten acciones al mantener una tecla presionada.
 
-En **Configurar teclas** se puede seleccionar F1–F11 con combinaciones de Ctrl, Alt o Shift. Guardar la configuración no escribe en el juego. Los duplicados se rechazan; si Windows no puede registrar alguna combinación, se informa por separado, sin sustituirla silenciosamente. Cambiá la combinación o reintentá el registro. El resto de atajos disponibles sigue operando. Deshabilitar libera las teclas globales.
+En **Configurar teclas** se puede seleccionar F1–F11 con modificadores opcionales Ctrl, Alt y Shift; también A–Z y 0–9 de la fila superior con Ctrl o Alt obligatorio (Shift opcional). F12 y teclas de escritura sin Ctrl ni Alt no se admiten. Las asignaciones actuales se muestran junto a cada acción. **Cancelar cambios** descarta el borrador; **Restablecer teclas** prepara F6–F11, que deben guardarse explícitamente. Evitá Ctrl+C, Ctrl+V y combinaciones que uses para editar o trabajar. Guardar la configuración no escribe en el juego. Los duplicados se rechazan; si Windows no puede registrar alguna combinación, se informa por separado, sin sustituirla silenciosamente. Cambiá la combinación o reintentá el registro. El resto de atajos disponibles sigue operando. Deshabilitar libera las teclas globales.
 
 Las teclas funcionan en segundo plano, incluso mientras el trainer está minimizado. F11 minimiza a la barra de tareas, no oculta permanentemente la ventana. Desde v0.6.1 se verifica la restauración y se solicita el primer plano por separado; Windows puede restringir la activación de una aplicación en segundo plano. Si no se confirma, se informa en el registro y puede reintentarse o recuperarse desde la barra de tareas. Las combinaciones globales pueden interferir con otras aplicaciones, por lo que conviene deshabilitarlas cuando no las uses. No se registra el resto de las pulsaciones del teclado.
 
@@ -303,11 +326,13 @@ Los archivos se guardan localmente en:
 ```text
 %APPDATA%\ResonanceTrainer\
 ├── settings.txt
+├── profiles.txt
 ├── trainer.log
 └── trainer.previous.log  (si el registro ya rotó)
 ```
 
 - **settings.txt:** elecciones de cada canal, idioma y opciones de interfaz, guardadas automáticamente tras editar o mediante Guardar ahora. No contiene solicitudes de escritura activas.
+- **profiles.txt:** perfiles nombrados y sus tres valores/casillas, guardados sólo al crear, actualizar o eliminar. No incluye órdenes activas ni consentimiento.
 - **trainer.log:** eventos de conexión, solicitudes, avisos y errores. Se rota alrededor de 512 KiB y conserva una copia anterior. No registra partidas ni volcados de memoria. Se mantiene en español, independientemente del idioma de la interfaz.
 
 La sección **Diagnóstico · solo lectura** muestra la clase de combate, las recompensas base por enemigo, el coeficiente original de PD/MRP y el acceso al registro. Los contadores por canal incluyen escrituras verificadas y restauraciones durante la sesión; no contabilizan batallas ni certifican las recompensas finales.
@@ -351,6 +376,8 @@ ResonanceTrainer/
     ├── window_toggle.rs # Restauración asíncrona verificada de la ventana
     ├── engine.rs      # Lectura, aplicación y restauración
     ├── windows.rs     # Acceso al proceso y memoria
+    ├── saved_profiles.rs # Modelo y almacenamiento de perfiles
+    ├── profiles_ui.rs # Editor de perfiles
     ├── profile.rs     # Perfil de compatibilidad
     ├── pattern.rs     # Resolución de firmas
     ├── rewards.rs     # Cálculo y límites
@@ -381,7 +408,8 @@ El proyecto incluye pruebas unitarias de firmas, desplazamientos RIP, cálculo s
 | v0.7.0: idiomas y persistencia | Todas las pruebas funcionales confirmadas por el usuario; defecto visual en indicadores |
 | v0.7.1: indicadores de estado | Todas las pruebas confirmadas en Windows |
 | v0.8.0: distribución e identidad | Pruebas locales, CI y Release en borrador confirmadas por el usuario |
-| v0.8.1: licenciamiento y distribución | Pendiente de compilación Windows y ejecución de CI |
+| v0.8.1: licenciamiento y distribución | Pruebas y publicación confirmadas por el usuario, incluida la corrección ZIP |
+| v0.9.0: personalización avanzada | Pendiente de compilación Windows y ejecución de CI |
 
 Seguí el [plan de pruebas](PRUEBAS.md) antes de promover una nueva versión a estable.
 
@@ -404,8 +432,8 @@ Para generar la Release en borrador:
 4. Desde `main`, creá y publicá el tag que corresponda al valor de Cargo:
 
 ```cmd
-git tag -a v0.8.1 -m "Resonance Trainer v0.8.1"
-git push origin v0.8.1
+git tag -a v0.9.0 -m "Resonance Trainer v0.9.0"
+git push origin v0.9.0
 ```
 
 El flujo comprueba que el tag coincide con Cargo y pertenece a `main`. Sólo si pasan las pruebas crea una Release en borrador con ambos ZIP, SHA-256 y la descripción de RELEASE_NOTES.md. Revisá las notas, archivos de licencia y fuentes antes de publicar manualmente. Actualizá RELEASE_NOTES.md junto con Cargo.toml en cada versión futura. Las dependencias vendorizadas y los avisos de terceros se incluyen como parte de la distribución; revisá sus condiciones antes de publicar. Este flujo no sobrescribe una Release ya existente. Si GitHub rechaza el paso de creación, verificá los permisos de Actions en el repositorio; el job de build sólo necesita lectura, y el de release tiene permiso de escritura de contenidos.
@@ -425,8 +453,8 @@ El flujo comprueba que el tag coincide con Cargo y pertenece a `main`. Sólo si 
 
 Este proyecto se distribuye bajo la [GNU General Public License, versión 3](LICENSE), identificador SPDX `GPL-3.0-only`. Los paquetes de distribución incluyen LICENSE y avisos de licencias de terceros. Sus componentes conservan sus respectivas licencias.
 
-- [Código del tag v0.8.1](https://github.com/valtanders/ResonanceTrainer/tree/v0.8.1).
-- El ZIP de fuentes correspondiente al ejecutable se distribuye junto al ZIP binario en [Releases](https://github.com/valtanders/ResonanceTrainer/releases/tag/v0.8.1).
+- [Código del tag v0.9.0](https://github.com/valtanders/ResonanceTrainer/tree/v0.9.0).
+- El ZIP de fuentes correspondiente al ejecutable se distribuye junto al ZIP binario en [Releases](https://github.com/valtanders/ResonanceTrainer/releases/tag/v0.9.0).
 - El archivo SOURCE.txt del ZIP binario indica dónde obtener ese paquete.
 
 No se distribuyen archivos, arte ni música del juego.
