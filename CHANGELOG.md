@@ -1,5 +1,16 @@
 # Historial de versiones
 
+## 0.8.0 — identidad y distribución profesional
+
+- Icono original de aplicación en formatos ICO multiresolución, PNG y RGBA; recursos nativos de Windows incrustados en la compilación.
+- Propiedades de producto, archivo y versión del EXE sincronizadas con Cargo.
+- Panel Acerca de bilingüe, enlaces a GitHub, versiones y reporte de problemas.
+- GitHub Actions: pruebas y compilación Windows x64 con lockfile, comprobación de metadatos y paquete ZIP con SHA-256.
+- Tags que coincidan con Cargo y apunten a un commit de main crean una Release en borrador después de CI exitosa.
+- Motor, configuración, reconexión y atajos conservados sin modificaciones.
+
+Pendiente de compilación y validación en Windows y GitHub Actions.
+
 ## 0.7.1 — corrección de indicadores visuales
 
 - Sustituye el glifo Unicode de círculo por un círculo sólido dibujado mediante el pintor de egui.
@@ -7,7 +18,7 @@
 - Añade una prueba automatizada para verificar las formas y colores emitidos por egui.
 - Sin cambios en el motor, las preferencias, autorización por sesión, reconexión ni atajos.
 
-Pendiente de compilación y prueba visual en Windows.
+El usuario confirmó todas las pruebas en Windows, incluida la corrección de los círculos de estado.
 
 ## 0.7.0 — interfaz bilingüe
 
