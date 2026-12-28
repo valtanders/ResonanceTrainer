@@ -1,5 +1,27 @@
 # Historial de versiones
 
+## 0.9.2 — corrección de comprobación de versiones
+
+- HTTP 404 se presenta como Release estable no accesible públicamente, con enlace a Releases en el navegador. No se confunde con una falla de conexión.
+- Se distinguen restricciones de acceso HTTP 401/403, límites HTTP 429, errores del servidor y otros estados HTTP de los fallos de transporte.
+- Mensajes español/inglés y pruebas unitarias del protocolo de respuesta y comparación de versiones, sin depender de GitHub.
+- Se mantiene la consulta manual, sin credenciales, descargas ni instalaciones automáticas. La comparación real requiere una Release estable accesible públicamente.
+- Versión de producto, versión de archivo, notas de Release y documentación sincronizadas con Cargo.
+- Sin cambios en recompensas, historial, perfiles, atajos, autorización, reconexión ni empaquetador.
+
+Pendiente de compilación Windows, CI y pruebas de regresión. La comprobación real de una Release estable pública queda pendiente mientras el repositorio sea privado o sólo tenga pre-releases.
+
+## 0.9.1 — integración y diagnóstico
+
+- Historial local acotado a 200 sesiones validadas y finalizadas, agregado de duración y escrituras, fecha UTC, causa de cierre y restauración incierta.
+- Registro en el worker tras finalizar la sesión, incluido el cierre normal del trainer; sin inferir recompensas ni modificar el motor.
+- Exportación de perfiles sin sobrescribir archivos e importación transaccional sin reemplazar perfiles existentes.
+- Comprobación manual de la Release estable mediante el componente Windows PowerShell, sin descarga/instalación automática.
+- Resumen de diagnóstico copiable, localización ES/EN, nuevas pruebas unitarias de datos y comparación de versiones.
+- Motor, autorización por sesión, reconexión y empaquetador ZIP sin cambios.
+
+El usuario confirmó 18 de 20 pruebas, incluida la compilación Windows; la comprobación de actualizaciones y su prueba sin conexión quedaron pendientes tras un HTTP 404 del repositorio privado.
+
 ## 0.9.0 — personalización avanzada
 
 - Hasta 32 perfiles nombrados en profiles.txt, con tres valores y casillas independientes; creación, carga, actualización/renombrado y eliminación confirmada.
@@ -9,7 +31,7 @@
 - Se conservan las preferencias de v0.8.1, el motor, la autorización, la reconexión y el empaquetador con fechas ZIP normalizadas.
 - Pruebas unitarias de perfiles, persistencia, validación de teclas y localización.
 
-Pendiente de compilación Windows y pruebas funcionales del usuario.
+El usuario confirmó 18/18 pruebas funcionales y publicación de v0.9.0.
 
 ## 0.8.1 — licenciamiento y distribución transparente
 

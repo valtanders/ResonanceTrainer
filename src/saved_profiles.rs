@@ -122,12 +122,16 @@ impl ProfileBook {
     pub fn load() -> Result<Self, String> { Self::load_at(&path()?) }
 
     fn load_at(path: &Path) -> Result<Self, String> {
+        Self::read_at(path, true)
+    }
+
+    fn read_at(path: &Path, allow_missing: bool) -> Result<Self, String> {
         // A missing file is an empty collection. A malformed or unreadable one
         // must NOT be overwritten by an empty collection.
         use std::io::Read;
         let file = match fs::File::open(path) {
             Ok(file) => file,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Self::default()),
+            Err(e) if allow_missing && e.kind() == io::ErrorKind::NotFound => return Ok(Self::default()),
             Err(e) => return Err(format!("No se pudieron leer los perfiles: {e}")),
         };
         let mut bytes = Vec::new();
@@ -138,6 +142,44 @@ impl ProfileBook {
         }
         let text = std::str::from_utf8(&bytes).map_err(|_| "Formato de perfiles desconocido.")?;
         Self::parse(text)
+    }
+
+    // Import validates the whole file. Identical names/values are skipped;
+    // any differing name collision or capacity error rejects the entire merge.
+    pub fn import_from(&self, path: &Path) -> Result<(Self, usize), String> {
+        let incoming = Self::read_at(path, false)?;
+        self.merge(&incoming)
+    }
+
+    fn merge(&self, incoming: &Self) -> Result<(Self, usize), String> {
+        let mut candidate = self.clone();
+        let mut added = 0;
+        for entry in incoming.entries() {
+            let folded = entry.name.to_lowercase();
+            if let Some(existing) = candidate.entries.iter().find(|p| p.name.to_lowercase() == folded) {
+                if existing.selection != entry.selection {
+                    return Err(format!("Conflicto al importar el perfil: {}", entry.name));
+                }
+                continue;
+            }
+            candidate.add(&entry.name, entry.selection)?;
+            added += 1;
+        }
+        Ok((candidate, added))
+    }
+
+    pub fn export_to(&self, path: &Path) -> Result<(), String> {
+        use std::io::Write;
+        // Explicitly requested, new file only. Never overwrite arbitrary files.
+        let mut file = fs::OpenOptions::new().write(true).create_new(true).open(path)
+            .map_err(|e| format!("No se pudieron exportar los perfiles: {e}"))?;
+        let result = file.write_all(self.encode().as_bytes()).and_then(|()| file.sync_all());
+        drop(file);
+        if let Err(e) = result {
+            let _ = fs::remove_file(path);
+            return Err(format!("No se pudieron exportar los perfiles: {e}"));
+        }
+        Ok(())
     }
 
     pub fn save(&self) -> Result<(), String> { self.save_at(&path()?) }
@@ -237,6 +279,45 @@ mod tests {
         fs::write(&path, b"invalid data").unwrap();
         assert!(ProfileBook::load_at(&path).is_err());
         assert_eq!(fs::read(&path).unwrap(), b"invalid data");
+        fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn import_merges_identical_skips_and_conflicts_atomically() {
+        let mut local=ProfileBook::default();
+        local.add("Original",sample()).unwrap();
+        let mut incoming=ProfileBook::default();
+        incoming.add("ORIGINAL",sample()).unwrap();
+        incoming.add("Nuevo",[Selection::new(3,true);3]).unwrap();
+        let (merged,added)=local.merge(&incoming).unwrap();
+        assert_eq!(added,1);
+        assert_eq!(merged.entries()[0].name,"Original");
+        assert_eq!(merged.entries()[1].name,"Nuevo");
+        incoming.update_values(0,[Selection::new(10,true);3]).unwrap();
+        assert!(local.merge(&incoming).is_err());
+        assert_eq!(local.entries().len(),1);
+        assert_eq!(local.entries()[0].selection,sample());
+        for i in 1..MAX_PROFILES { local.add(&format!("Profile {i}"), sample()).unwrap(); }
+        let mut only_new=ProfileBook::default(); only_new.add("Extra",sample()).unwrap();
+        assert!(local.merge(&only_new).is_err());
+    }
+
+    #[test]
+    fn export_no_overwrite_and_import_requires_valid_existing_file() {
+        let nonce=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let dir=std::env::temp_dir().join(format!("resonance-transfer-test-{}-{nonce}",std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let path=dir.join("export.txt");
+        let local=ProfileBook::default();
+        assert!(local.import_from(&path).is_err());
+        let mut book=ProfileBook::default();
+        book.add("Árbol",sample()).unwrap();
+        book.export_to(&path).unwrap();
+        assert_eq!(local.import_from(&path).unwrap(),(book.clone(),1));
+        let original=fs::read(&path).unwrap();
+        assert!(local.export_to(&path).is_err());
+        assert_eq!(fs::read(&path).unwrap(),original);
+        fs::write(&path,b"invalid").unwrap();
+        assert!(local.import_from(&path).is_err());
         fs::remove_dir_all(dir).unwrap();
     }
 }
